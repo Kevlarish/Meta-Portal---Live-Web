@@ -1,4 +1,4 @@
-c"""
+"""
 portal_data.py - Data store dan dataset lengkap untuk META.PORTAL
 Mencakup data matches, tournaments, pick'ems, stats, teams, players, dan news
 sesuai dengan prototype UI/UX mata kuliah IMK.

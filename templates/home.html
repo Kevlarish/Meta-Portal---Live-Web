@@ -37,11 +37,29 @@
     <div class="match-card" onclick="window.location.href='/matches'" style="cursor: pointer;">
       <div class="match-card__body">
         <div class="match-card__teams">
-          <span class="team-badge{% if colors.get(a,'') in ['#f2c200','#f0a000'] %} team-badge--dark-text{% endif %}"
-                style="background:{{ colors[a] }}">{{ a }}</span>
+          {% set logo_a = team_logo_url(a) %}
+          <span class="team-badge{% if logo_a %} team-badge--logo{% elif colors.get(a,'') in ['#f2c200','#f0a000'] %} team-badge--dark-text{% endif %}"
+                style="background:{{ 'rgba(255,255,255,0.06)' if logo_a else colors[a] }}">
+            {% if logo_a %}
+            <img src="{{ logo_a }}" alt="{{ a }}" class="team-logo-img team-logo-img--badge"
+                 onerror="this.style.display='none';this.nextElementSibling.style.display='inline';">
+            <span style="display:none">{{ a }}</span>
+            {% else %}
+            {{ a }}
+            {% endif %}
+          </span>
           <span class="match-card__vs">-</span>
-          <span class="team-badge{% if colors.get(b,'') in ['#f2c200','#f0a000'] %} team-badge--dark-text{% endif %}"
-                style="background:{{ colors[b] }}">{{ b }}</span>
+          {% set logo_b = team_logo_url(b) %}
+          <span class="team-badge{% if logo_b %} team-badge--logo{% elif colors.get(b,'') in ['#f2c200','#f0a000'] %} team-badge--dark-text{% endif %}"
+                style="background:{{ 'rgba(255,255,255,0.06)' if logo_b else colors[b] }}">
+            {% if logo_b %}
+            <img src="{{ logo_b }}" alt="{{ b }}" class="team-logo-img team-logo-img--badge"
+                 onerror="this.style.display='none';this.nextElementSibling.style.display='inline';">
+            <span style="display:none">{{ b }}</span>
+            {% else %}
+            {{ b }}
+            {% endif %}
+          </span>
         </div>
         <span class="match-card__date">{{ d }}</span>
       </div>

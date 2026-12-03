@@ -4,7 +4,16 @@
 <div class="page-container team-page">
   <!-- Team Banner Header Card -->
   <div class="team-header-card">
-    <div class="team-badge-logo">{{ team.code }}</div>
+    {% set team_logo = team_logo_url(team.code) %}
+    <div class="team-badge-logo{% if team_logo %} team-badge-logo--img{% endif %}">
+      {% if team_logo %}
+      <img src="{{ team_logo }}" alt="{{ team.code }}" class="team-logo-img team-logo-img--team"
+           onerror="this.style.display='none';this.nextElementSibling.style.display='inline';">
+      <span style="display:none">{{ team.code }}</span>
+      {% else %}
+      {{ team.code }}
+      {% endif %}
+    </div>
     <div class="team-title-block">
       <h1 class="team-name">{{ team.name }}</h1>
       <span class="team-code-tag">{{ team.code }}</span>

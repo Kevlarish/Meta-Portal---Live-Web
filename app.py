@@ -105,6 +105,115 @@ TEAM_COLORS = {"BLG": "#2f6fe0", "TL": "#17358a", "RRQ": "#e8801f", "T1": "#d420
                "FPX": "#c0222b", "AG": "#d8203c", "VKS": "#3a3f46", "GEN": "#c79a2b"}
 TEAMS = {"None", *TEAM_COLORS}
 
+LOGOS_DIR = BASE / "static" / "assets" / "logos"
+TEAM_LOGOS: dict[str, str] = {
+    # Home / Core VCT teams
+    "AG": "600px-All_Gamers_full_allmode.png",
+    "BBL": "600px-BBL_Esports_2022_full_darkmode.png",
+    "BLG": "blg.png",
+    "C9": "Cloud9_2023_full_allmode.png",
+    "DFM": "600px-DetonatioN_FocusMe_2022_full_darkmode.png",
+    "DRG": "600px-Dragon_Ranger_Gaming_full_allmode.png",
+    "DRX": "600px-DRX_2026_full_darkmode.png",
+    "EDG": "600px-EDward_Gaming_2017_darkmode.png",
+    "EG": "600px-Evil_Geniuses_2024_full_darkmode.png",
+    "EGA": "600px-Evil_Geniuses_2024_full_darkmode.png",
+    "FNC": "600px-Fnatic_2020_full_darkmode.png",
+    "FPX": "600px-FunPlus_Phoenix_2021_allmode.png",
+    "FS": "600px-FULL_SENSE_2025_full_darkmode.png",
+    "GEN": "600px-Gen.G_Esports_2026_allmode.png",
+    "KRU": "600px-KRÜ_Blaze_2024_allmode.png",
+    "KRÜ": "600px-KRÜ_Blaze_2024_allmode.png",
+    "LEV": "600px-Leviatan_2023_full_allmode.png",
+    "M80": "600px-M80_2023_allmode.png",
+    "MIBR": "600px-MIBR_2018_darkmode.png",
+    "NRG": "NRG_2024_allmode.png",
+    "PRX": "prx.png",
+    "RRQ": "600px-Rex_Regum_Qeon_full_darkmode.png",
+    "SEN": "600px-Sentinels_2025_full_darkmode.png",
+    "T1": "T1_2019_full_allmode.png",
+    "TE": "600px-Trace_Esports_2025_allmode.png",
+    "TEC": "Titan_Esports_Club_2025_full_darkmode.png",
+    "TL": "600px-Team_Liquid_2024_full_darkmode.png",
+    "TLB": "600px-Team_Liquid_2024_full_darkmode.png",
+    "TYL": "600px-TyLoo_2016_allmode.png",
+    "VIT": "600px-Team_Vitality_2026_full_darkmode.png",
+    "VKS": "600px-Keyd_Stars_2022_allmode (1).png",
+    "WOL": "600px-Wolves_Esports_full_darkmode.png",
+    "XLG": "600px-XLG_China_2024_allmode.png",
+    # Upcoming & Result matches (Challengers / Game Changers)
+    "AKA": "aka hero.png",
+    "AZR": "Azure GC.png",
+    "BAR": "600px-FC_Barcelona_2002_allmode.png",
+    "CGN": "600px-CGN_Esports_full_darkmode.png",
+    "DIV1": "Division One.png",
+    "DNS": "600px-DNSTY_full_darkmode.png",
+    "F9": "600px-F9_EICAR_darkmode.png",
+    "FF": "600px-Fire_Flux_Esports_full_darkmode.png",
+    "FKS": "600px-FOKUS_full_allmode.png",
+    "FLC": "600px-Team_Falcons_2022_full_darkmode.png",
+    "HGE": "600px-HGE_Esports_2024_full_darkmode.png",
+    "INS": "600px-Insomnia_Japanese_Team_May_2026_full_allmode.webp.png",
+    "IVY": "IVY_allmode.png",
+    "LPQ": "Lost Puppies Quackers.png",
+    "NBG": "600px-Nightblood_Gaming_darkmode.png",
+    "NOV": "600px-NOVO_Esports_2024_full_allmode.png",
+    "NUX": "nuxeria.png",
+    "OLM": "Olimpo Gold.png",
+    "OTK": "600px-Otakar_Esports_darkmode.png",
+    "PAY": "paysunda.png",
+    "PGN": "Pigeons.png",
+    "QOR": "600px-QoR_2022_allmode.png",
+    "RBN": "REBORN_full_darkmode.png",
+    "RBT": "600px-Ramboot_Club_2022_full_darkmode.png",
+    "RDL": "Riddle_2021_darkmode_full.png",
+    "REM": "remo esports.png",
+    "RGN": "600px-REIGNITE_2022_full_darkmode.png",
+    "ROSE": "ROSE.png",
+    "RZN": "600px-RIZON_2023_full_darkmode.png",
+    "SRB": "600px-Shopify_Rebellion_Black_darkmode.png",
+    "SRG": "600px-Shopify_Rebellion_Gold_darkmode.png",
+    "TRN": "6918ee7881d6e.png",
+    "UND": "underhounds.png",
+    "WEC": "WeChamp_logo.png",
+}
+
+TEAM_NAME_TO_CODE: dict[str, str] = {
+    "BILIBILI GAMING": "BLG",
+    "TEAM LIQUID": "TL",
+    "TEAM LIQUID BRAZIL": "TLB",
+    "CLOUD 9": "C9",
+    "CLOUD9": "C9",
+    "PAPER REX": "PRX",
+    "REX REGUM QEON": "RRQ",
+    "TEAM VITALITY": "VIT",
+    "FNATIC": "FNC",
+    "SENTINELS": "SEN",
+    "LEVIATÁN": "LEV",
+    "LEVIATAN": "LEV",
+    "TRACE ESPORTS": "TE",
+    "XLG ESPORTS": "XLG",
+    "BBL ESPORTS": "BBL",
+    "KRÜ BLAZE": "KRÜ",
+    "KRU BLAZE": "KRU",
+    "SHOPIFY REBELLION BLACK": "SRB",
+    "SHOPIFY REBELLION GOLD": "SRG",
+}
+
+
+def team_logo_url(code: str | None) -> str | None:
+    """Kembalikan URL statis logo tim untuk kode/nama tim, atau None bila tidak tersedia."""
+    if not code:
+        return None
+    key = str(code).strip().upper()
+    if not key or key in ("NONE", "TBD"):
+        return None
+    resolved = key if key in TEAM_LOGOS else TEAM_NAME_TO_CODE.get(key, "")
+    filename = TEAM_LOGOS.get(resolved)
+    if not filename or not (LOGOS_DIR / filename).is_file():
+        return None
+    return url_for("static", filename=f"assets/logos/{filename}")
+
 
 # ------------------------------------------------------------------ pembatas percobaan
 class RateLimiter:
@@ -284,7 +393,11 @@ def security_headers(resp):
 
 @app.context_processor
 def inject():
-    return {"user": session.get("user"), "colors": TEAM_COLORS}
+    return {
+        "user": session.get("user"),
+        "colors": TEAM_COLORS,
+        "team_logo_url": team_logo_url,
+    }
 
 
 @app.errorhandler(StoreError)

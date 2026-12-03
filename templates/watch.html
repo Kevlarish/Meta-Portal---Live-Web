@@ -84,7 +84,11 @@
               <div class="overlay-match-item">
                 <span class="tag-game">{{ 'GAME 1' if watch_data.secondary_game else watch_data.status_text|upper }}</span>
                 <div class="overlay-teams">
-                  <span class="tag-team tag-team--blg">{{ watch_data.team_a_code }} <b>{{ watch_data.team_a_tag }}</b></span>
+                  <span class="tag-team tag-team--blg">
+                    {% set logo_a = team_logo_url(watch_data.team_a_code) %}
+                    {% if logo_a %}<img src="{{ logo_a }}" alt="{{ watch_data.team_a_code }}" class="team-logo-img team-logo-img--xs" onerror="this.style.display='none'">{% endif %}
+                    {{ watch_data.team_a_code }} <b>{{ watch_data.team_a_tag }}</b>
+                  </span>
                   <span class="tag-vs">
                     {% if watch_data.score_a not in ('', '-') and watch_data.score_b not in ('', '-') %}
                       {{ watch_data.score_a }} : {{ watch_data.score_b }}
@@ -92,7 +96,11 @@
                       vs
                     {% endif %}
                   </span>
-                  <span class="tag-team tag-team--tl">{{ watch_data.team_b_code }} <b>{{ watch_data.team_b_tag }}</b></span>
+                  <span class="tag-team tag-team--tl">
+                    {% set logo_b = team_logo_url(watch_data.team_b_code) %}
+                    {% if logo_b %}<img src="{{ logo_b }}" alt="{{ watch_data.team_b_code }}" class="team-logo-img team-logo-img--xs" onerror="this.style.display='none'">{% endif %}
+                    {{ watch_data.team_b_code }} <b>{{ watch_data.team_b_tag }}</b>
+                  </span>
                 </div>
               </div>
 
@@ -100,9 +108,17 @@
               <div class="overlay-match-item" style="margin-top: 15px;">
                 <span class="tag-game">GAME 2</span>
                 <div class="overlay-teams">
-                  <span class="tag-team tag-team--rrq">{{ watch_data.secondary_game.team_a_code }} <b>{{ watch_data.secondary_game.team_a_tag }}</b></span>
+                  <span class="tag-team tag-team--rrq">
+                    {% set logo_sa = team_logo_url(watch_data.secondary_game.team_a_code) %}
+                    {% if logo_sa %}<img src="{{ logo_sa }}" alt="{{ watch_data.secondary_game.team_a_code }}" class="team-logo-img team-logo-img--xs" onerror="this.style.display='none'">{% endif %}
+                    {{ watch_data.secondary_game.team_a_code }} <b>{{ watch_data.secondary_game.team_a_tag }}</b>
+                  </span>
                   <span class="tag-vs">vs</span>
-                  <span class="tag-team tag-team--t1">{{ watch_data.secondary_game.team_b_code }} <b>{{ watch_data.secondary_game.team_b_tag }}</b></span>
+                  <span class="tag-team tag-team--t1">
+                    {% set logo_sb = team_logo_url(watch_data.secondary_game.team_b_code) %}
+                    {% if logo_sb %}<img src="{{ logo_sb }}" alt="{{ watch_data.secondary_game.team_b_code }}" class="team-logo-img team-logo-img--xs" onerror="this.style.display='none'">{% endif %}
+                    {{ watch_data.secondary_game.team_b_code }} <b>{{ watch_data.secondary_game.team_b_tag }}</b>
+                  </span>
                 </div>
               </div>
               {% else %}

@@ -27,11 +27,25 @@
           
           <div class="col-teams">
             <div class="team-line">
+              {% set logo_a = team_logo_url(m.team_a_code) %}
+              {% if logo_a %}
+              <img src="{{ logo_a }}" alt="{{ m.team_a_code }}" class="team-logo-img team-logo-img--row"
+                   onerror="this.style.display='none';this.nextElementSibling.style.display='inline';">
+              <span class="flag-icon" style="display:none">{{ m.flag_a }}</span>
+              {% else %}
               <span class="flag-icon">{{ m.flag_a }}</span>
+              {% endif %}
               <span class="team-name">{{ m.team_a }}</span>
             </div>
             <div class="team-line">
+              {% set logo_b = team_logo_url(m.team_b_code) %}
+              {% if logo_b %}
+              <img src="{{ logo_b }}" alt="{{ m.team_b_code }}" class="team-logo-img team-logo-img--row"
+                   onerror="this.style.display='none';this.nextElementSibling.style.display='inline';">
+              <span class="flag-icon" style="display:none">{{ m.flag_b }}</span>
+              {% else %}
               <span class="flag-icon">{{ m.flag_b }}</span>
+              {% endif %}
               <span class="team-name">{{ m.team_b }}</span>
             </div>
           </div>
@@ -74,11 +88,25 @@
           
           <div class="col-teams">
             <div class="team-line">
+              {% set logo_a = team_logo_url(m.team_a_code) %}
+              {% if logo_a %}
+              <img src="{{ logo_a }}" alt="{{ m.team_a_code }}" class="team-logo-img team-logo-img--row"
+                   onerror="this.style.display='none';this.nextElementSibling.style.display='inline';">
+              <span class="flag-icon" style="display:none">{{ m.flag_a }}</span>
+              {% else %}
               <span class="flag-icon">{{ m.flag_a }}</span>
+              {% endif %}
               <span class="team-name">{{ m.team_a }}</span>
             </div>
             <div class="team-line">
+              {% set logo_b = team_logo_url(m.team_b_code) %}
+              {% if logo_b %}
+              <img src="{{ logo_b }}" alt="{{ m.team_b_code }}" class="team-logo-img team-logo-img--row"
+                   onerror="this.style.display='none';this.nextElementSibling.style.display='inline';">
+              <span class="flag-icon" style="display:none">{{ m.flag_b }}</span>
+              {% else %}
               <span class="flag-icon">{{ m.flag_b }}</span>
+              {% endif %}
               <span class="team-name">{{ m.team_b }}</span>
             </div>
           </div>

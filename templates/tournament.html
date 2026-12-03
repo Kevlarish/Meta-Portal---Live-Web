@@ -47,9 +47,13 @@
           {% for m in tourney.playoffs.bracket_rounds[0].matches %}
           <div class="bracket-match-node">
             <div class="bracket-team-line">
+              {% set logo1 = team_logo_url(m.team1) %}
+              {% if logo1 %}<img src="{{ logo1 }}" alt="{{ m.team1 }}" class="team-logo-img team-logo-img--inline" onerror="this.style.display='none'">{% endif %}
               <span class="b-name">{{ m.team1 }}</span>
             </div>
             <div class="bracket-team-line">
+              {% set logo2 = team_logo_url(m.team2) %}
+              {% if logo2 %}<img src="{{ logo2 }}" alt="{{ m.team2 }}" class="team-logo-img team-logo-img--inline" onerror="this.style.display='none'">{% endif %}
               <span class="b-name">{{ m.team2 }}</span>
             </div>
           </div>
@@ -119,9 +123,18 @@
       <h3 class="section-heading">Team Participating</h3>
       <div class="teams-grid">
         {% for t in tourney.playoffs.participating %}
+        {% set t_logo = team_logo_url(t.code) %}
         <div class="team-card-box">
           <div class="team-card-header">{{ t.name }}</div>
-          <div class="team-card-logo" style="background: {{ t.bg }};">{{ t.code }}</div>
+          <div class="team-card-logo{% if t_logo %} team-card-logo--img{% endif %}" style="background: {{ 'rgba(255,255,255,0.06)' if t_logo else t.bg }};">
+            {% if t_logo %}
+            <img src="{{ t_logo }}" alt="{{ t.code }}" class="team-logo-img team-logo-img--card"
+                 onerror="this.style.display='none';this.nextElementSibling.style.display='inline';">
+            <span style="display:none">{{ t.code }}</span>
+            {% else %}
+            {{ t.code }}
+            {% endif %}
+          </div>
           <div class="team-card-seed">{{ t.seed }}</div>
         </div>
         {% endfor %}
@@ -140,7 +153,9 @@
           <div class="swiss-box-body">
             {% for a, b in tourney.swiss_stage.round_1 %}
             <div class="swiss-pair">
-              <span>{{ a }}</span> <small>vs</small> <span>{{ b }}</span>
+              <span class="swiss-team-chip">{% set la = team_logo_url(a) %}{% if la %}<img src="{{ la }}" alt="{{ a }}" class="team-logo-img team-logo-img--xs" onerror="this.style.display='none'">{% endif %}{{ a }}</span>
+              <small>vs</small>
+              <span class="swiss-team-chip">{% set lb = team_logo_url(b) %}{% if lb %}<img src="{{ lb }}" alt="{{ b }}" class="team-logo-img team-logo-img--xs" onerror="this.style.display='none'">{% endif %}{{ b }}</span>
             </div>
             {% endfor %}
           </div>
@@ -151,14 +166,22 @@
           <div class="swiss-box-header">Round 2 (1-0)</div>
           <div class="swiss-box-body">
             {% for a, b in tourney.swiss_stage.round_2_1_0 %}
-            <div class="swiss-pair"><span>{{ a }}</span> <small>vs</small> <span>{{ b }}</span></div>
+            <div class="swiss-pair">
+              <span class="swiss-team-chip">{% set la = team_logo_url(a) %}{% if la %}<img src="{{ la }}" alt="{{ a }}" class="team-logo-img team-logo-img--xs" onerror="this.style.display='none'">{% endif %}{{ a }}</span>
+              <small>vs</small>
+              <span class="swiss-team-chip">{% set lb = team_logo_url(b) %}{% if lb %}<img src="{{ lb }}" alt="{{ b }}" class="team-logo-img team-logo-img--xs" onerror="this.style.display='none'">{% endif %}{{ b }}</span>
+            </div>
             {% endfor %}
           </div>
 
           <div class="swiss-box-header" style="margin-top: 20px;">Round 2 (0-1)</div>
           <div class="swiss-box-body">
             {% for a, b in tourney.swiss_stage.round_2_0_1 %}
-            <div class="swiss-pair"><span>{{ a }}</span> <small>vs</small> <span>{{ b }}</span></div>
+            <div class="swiss-pair">
+              <span class="swiss-team-chip">{% set la = team_logo_url(a) %}{% if la %}<img src="{{ la }}" alt="{{ a }}" class="team-logo-img team-logo-img--xs" onerror="this.style.display='none'">{% endif %}{{ a }}</span>
+              <small>vs</small>
+              <span class="swiss-team-chip">{% set lb = team_logo_url(b) %}{% if lb %}<img src="{{ lb }}" alt="{{ b }}" class="team-logo-img team-logo-img--xs" onerror="this.style.display='none'">{% endif %}{{ b }}</span>
+            </div>
             {% endfor %}
           </div>
         </div>
@@ -168,20 +191,24 @@
           <div class="swiss-status-card swiss-status--advanced">
             <div class="status-title">ADVANCES TO PLAYOFF</div>
             <div class="advanced-teams-row">
-              <span class="adv-badge" style="background: #c01b2e">PRX</span>
-              <span class="adv-badge" style="background: #17358a">TL</span>
-              <span class="adv-badge" style="background: #d4202f">T1</span>
-              <span class="adv-badge" style="background: #e4402a">NRG</span>
+              {% for code, bg in [('PRX', '#c01b2e'), ('TL', '#17358a'), ('T1', '#d4202f'), ('NRG', '#e4402a')] %}
+              {% set lcode = team_logo_url(code) %}
+              <span class="adv-badge" style="background: {{ bg }}">
+                {% if lcode %}<img src="{{ lcode }}" alt="{{ code }}" class="team-logo-img team-logo-img--xs" onerror="this.style.display='none'">{% endif %}{{ code }}
+              </span>
+              {% endfor %}
             </div>
           </div>
 
           <div class="swiss-status-card swiss-status--eliminated" style="margin-top: 20px;">
             <div class="status-title">ELIMINATED</div>
             <div class="elim-teams-row">
-              <span class="elim-badge">XLG</span>
-              <span class="elim-badge">LEV</span>
-              <span class="elim-badge">TE</span>
-              <span class="elim-badge">BBL</span>
+              {% for code in ['XLG', 'LEV', 'TE', 'BBL'] %}
+              {% set lcode = team_logo_url(code) %}
+              <span class="elim-badge">
+                {% if lcode %}<img src="{{ lcode }}" alt="{{ code }}" class="team-logo-img team-logo-img--xs" onerror="this.style.display='none'">{% endif %}{{ code }}
+              </span>
+              {% endfor %}
             </div>
           </div>
         </div>

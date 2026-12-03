@@ -18,7 +18,14 @@
 
     <div class="match-teams-scoreline">
       <div class="team-side team-side--left">
+        {% set logo_a = team_logo_url(match.team_a.code) %}
+        {% if logo_a %}
+        <img src="{{ logo_a }}" alt="{{ match.team_a.code }}" class="team-logo-img team-logo-img--detail"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+        <div class="team-symbol" style="display:none; color: {{ match.team_a.logo_color }}">{{ match.team_a.code }}</div>
+        {% else %}
         <div class="team-symbol" style="color: {{ match.team_a.logo_color }}">{{ match.team_a.code }}</div>
+        {% endif %}
         <div class="team-label">{{ match.team_a.name }}</div>
       </div>
 
@@ -32,7 +39,14 @@
       <div class="team-side team-side--right">
         <div class="team-label">{{ match.team_b.name }}</div>
         <a href="/team/prx" class="team-symbol-link">
+          {% set logo_b = team_logo_url(match.team_b.code) %}
+          {% if logo_b %}
+          <img src="{{ logo_b }}" alt="{{ match.team_b.code }}" class="team-logo-img team-logo-img--detail"
+               onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+          <div class="team-symbol" style="display:none; color: {{ match.team_b.logo_color }}">{{ match.team_b.code }}</div>
+          {% else %}
           <div class="team-symbol" style="color: {{ match.team_b.logo_color }}">{{ match.team_b.code }}</div>
+          {% endif %}
         </a>
       </div>
     </div>

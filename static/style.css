@@ -538,7 +538,71 @@ a { color: inherit; text-decoration: none; }
   flex-shrink: 0;
 }
 
+/* Team logo image helpers */
 /* Team badge */
+.team-logo-img {
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.team-badge--logo {
+  padding: 3px;
+  overflow: hidden;
+}
+.team-logo-img--badge {
+  width: 100%;
+  height: 100%;
+}
+.team-logo-img--row {
+  width: 20px;
+  height: 20px;
+}
+.team-logo-img--detail {
+  width: 56px;
+  height: 56px;
+}
+.team-card-logo--img {
+  padding: 6px;
+  overflow: hidden;
+}
+.team-logo-img--card {
+  width: 100%;
+  height: 100%;
+}
+.team-badge-logo--img {
+  background: rgba(255, 255, 255, 0.06);
+  padding: 6px;
+  overflow: hidden;
+}
+.team-logo-img--team {
+  width: 100%;
+  height: 100%;
+}
+.team-logo-img--inline {
+  width: 16px;
+  height: 16px;
+  display: inline-block;
+  vertical-align: middle;
+}
+.team-logo-img--xs {
+  width: 14px;
+  height: 14px;
+  display: inline-block;
+  vertical-align: middle;
+}
+.swiss-team-chip,
+.bracket-team-line,
+.p-team-badge,
+.adv-badge,
+.elim-badge,
+.tag-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.bracket-team-line {
+  display: flex;
+}
 .team-badge {
   width: 28px;
   height: 28px;

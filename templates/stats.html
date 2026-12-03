@@ -105,7 +105,11 @@
                 {% else %}
                 <span class="p-name">{{ p.player }}</span>
                 {% endif %}
-                <span class="p-team-code">{{ p.team }}</span>
+                <span class="p-team-badge">
+                  {% set p_logo = team_logo_url(p.team) %}
+                  {% if p_logo %}<img src="{{ p_logo }}" alt="{{ p.team }}" class="team-logo-img team-logo-img--xs" onerror="this.style.display='none'">{% endif %}
+                  <span class="p-team-code">{{ p.team }}</span>
+                </span>
               </div>
             </td>
             <td class="td-agents-cell">
