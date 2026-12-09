@@ -13,11 +13,14 @@ import hashlib
 import hmac
 import math
 import os
+import re
 import secrets
 import threading
 import time
+import unicodedata
 from collections import defaultdict, deque
 from datetime import timedelta
+from difflib import SequenceMatcher
 from functools import wraps
 from pathlib import Path
 
@@ -693,61 +696,368 @@ def player_f0rsaken():
     return render_template("player.html", player=PLAYER_F0RSAKEN)
 
 
+_TEAM_CANONICAL_NAMES: dict[str, str] = {
+    "AG": "All Gamers",
+    "AKA": "AKA HERO",
+    "AZR": "Azure GC",
+    "BAR": "Barça eSports",
+    "BBL": "BBL Esports",
+    "BLG": "BiliBili Gaming",
+    "C9": "Cloud 9",
+    "CGN": "CGN Esports",
+    "DFM": "DetonatioN FocusMe",
+    "DIV1": "Division One",
+    "DNS": "DNSTY",
+    "DRG": "Dragon Ranger Gaming",
+    "DRX": "DRX",
+    "EDG": "EDward Gaming",
+    "EG": "Evil Geniuses",
+    "EGA": "Evil Geniuses Academy",
+    "F9": "F9 EICAR",
+    "FF": "Fire Flux Esports",
+    "FKS": "FOKUS",
+    "FLC": "Team Falcons Vega",
+    "FNC": "FNATIC",
+    "FPX": "FunPlus Phoenix",
+    "FS": "FULL SENSE",
+    "GEN": "Gen.G Esports",
+    "HGE": "HGE Esport",
+    "INS": "Insomnia",
+    "IVY": "IVY",
+    "KRU": "KRÜ BLAZE",
+    "KRÜ": "KRÜ BLAZE",
+    "LEV": "Leviatán",
+    "LPQ": "Lost Puppies Quackers",
+    "M80": "M80",
+    "MIBR": "MIBR GC",
+    "NBG": "Nightblood Gaming",
+    "NOV": "NOVO Esports",
+    "NRG": "NRG",
+    "NUX": "Nuxeria Esport",
+    "OLM": "Olimpo Gold",
+    "OTK": "Otakar Esports",
+    "PAY": "Paysandu Esports",
+    "PGN": "Pigeons",
+    "PRX": "Paper Rex",
+    "QOR": "QoR",
+    "RBN": "REBORN",
+    "RBT": "Ramboot Club",
+    "RDL": "RIDDLE ORDER",
+    "REM": "Remo Esports",
+    "RGN": "REIGNITE FOXX",
+    "ROSE": "ROSE",
+    "RRQ": "Rex Regum Qeon",
+    "RZN": "RIZON",
+    "SEN": "Sentinels",
+    "SRB": "Shopify Rebellion Black",
+    "SRG": "Shopify Rebellion Gold",
+    "T1": "T1",
+    "TE": "Trace Esports",
+    "TEC": "Titan Esports Club",
+    "TL": "Team Liquid",
+    "TLB": "Team Liquid Brazil",
+    "TRN": "TRENTITAS",
+    "TYL": "TYLOO",
+    "UND": "Underhounds",
+    "VIT": "Team Vitality",
+    "VKS": "Vivo Keyd Stars",
+    "WEC": "WEC C",
+    "WOL": "Wolves Esports",
+    "XLG": "XLG Esports",
+}
+
+_TEAM_ALIASES: dict[str, list[str]] = {
+    "PRX": ["pe er", "peerek", "perx", "pprx", "pe er eks", "perek", "paperrex"],
+    "BLG": ["bilibili", "bili bili"],
+    "TL": ["liquid"],
+    "TLB": ["liquid brazil"],
+    "C9": ["cloud9"],
+    "RRQ": ["rex regum"],
+    "FNC": ["fnatic"],
+    "GEN": ["gen.g", "geng"],
+    "KRÜ": ["kru", "kru blaze"],
+    "BAR": ["barca", "fc barcelona"],
+    "VKS": ["keyd stars", "vivo keyd"],
+    "FPX": ["funplus"],
+    "LEV": ["leviatan"],
+}
+
+
+def _norm_text(value: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", value or "")
+    stripped = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    cleaned = re.sub(r"[^a-z0-9]+", " ", stripped.lower()).strip()
+    return cleaned
+
+
+def _compact_text(value: str) -> str:
+    return _norm_text(value).replace(" ", "")
+
+
+def _build_search_index() -> list[dict]:
+    items: list[dict] = []
+    santiago_codes = {t["code"] for t in MASTER_SANTIAGO_DATA["playoffs"]["participating"]}
+    santiago_codes.update({"LEV", "TE", "XLG", "BBL"})
+
+    # 1. Seluruh Tim (hindari duplikat KRU/KRÜ)
+    seen_codes: set[str] = set()
+    for code, name in _TEAM_CANONICAL_NAMES.items():
+        canon_code = "KRÜ" if code == "KRU" else code
+        if canon_code in seen_codes:
+            continue
+        seen_codes.add(canon_code)
+        if canon_code == "PRX":
+            team_url = url_for("team_prx")
+            desc = "Tim esports profesional VCT Pacific, berbasis di Singapura."
+        elif canon_code == "T1":
+            team_url = url_for("match_detail", match_id="t1-vs-prx")
+            desc = "Tim esports VCT Pacific (Master Santiago 2026)."
+        elif canon_code in santiago_codes:
+            team_url = url_for("tournament_santiago")
+            desc = f"Tim peserta Master Santiago 2026 ({canon_code})."
+        else:
+            team_url = url_for("matches")
+            desc = f"Tim esports Valorant ({canon_code}) — lihat jadwal & hasil pertandingan."
+
+        aliases = list(_TEAM_ALIASES.get(canon_code, []))
+        if canon_code == "KRÜ":
+            aliases.append("KRU")
+        items.append({
+            "kind": "team",
+            "title": name,
+            "code": canon_code,
+            "url": team_url,
+            "description": desc,
+            "terms": [name, canon_code, *aliases],
+            "priority": 10,
+        })
+
+    # 2. Upcoming & Live Matches (portal_data.UPCOMING_MATCHES_LIST)
+    for m in UPCOMING_MATCHES_LIST:
+        status_label = "LIVE" if m.get("status_type") == "live" else m.get("status_text", "Upcoming")
+        items.append({
+            "kind": "upcoming_match",
+            "title": f"{m['team_a']} vs {m['team_b']} ({status_label})",
+            "code": m.get("team_a_code", "VS"),
+            "url": url_for("watch", id=m["id"]),
+            "description": f"{m.get('tournament_name', '')} • {m.get('tournament_stage', '')} • {m.get('time', '')} WIB",
+            "terms": [
+                m["team_a"], m.get("team_a_code", ""),
+                m["team_b"], m.get("team_b_code", ""),
+                m.get("tournament_name", ""), m.get("tournament_stage", ""),
+                "upcoming match", "live match", status_label,
+            ],
+            "priority": 9,
+        })
+
+    # 3. Home Upcoming Matches (app.MATCHES)
+    for a, b, d in MATCHES:
+        name_a = _TEAM_CANONICAL_NAMES.get(a, a)
+        name_b = _TEAM_CANONICAL_NAMES.get(b, b)
+        items.append({
+            "kind": "upcoming_match",
+            "title": f"{name_a} vs {name_b} ({d})",
+            "code": a,
+            "url": url_for("matches"),
+            "description": f"Upcoming Match • {a} vs {b} • {d}",
+            "terms": [name_a, a, name_b, b, d, "upcoming match"],
+            "priority": 8,
+        })
+
+    # 4. Result Matches
+    for m in RESULT_MATCHES_LIST:
+        items.append({
+            "kind": "result_match",
+            "title": f"{m['team_a']} {m['score_a']} - {m['score_b']} {m['team_b']}",
+            "code": m.get("team_a_code", "RES"),
+            "url": url_for("match_detail", match_id="t1-vs-prx"),
+            "description": f"Result • {m.get('tournament_name', '')} • {m.get('tournament_stage', '')}",
+            "terms": [
+                m["team_a"], m.get("team_a_code", ""),
+                m["team_b"], m.get("team_b_code", ""),
+                m.get("tournament_name", ""), "result match",
+            ],
+            "priority": 6,
+        })
+
+    # 5. Tournaments
+    items.append({
+        "kind": "tournament",
+        "title": "Master Santiago 2026",
+        "code": "MS",
+        "url": url_for("tournament_santiago"),
+        "description": "Turnamen internasional VCT Masters Santiago 2026 (10-29 March 2026).",
+        "terms": ["Master Santiago 2026", "Masters Santiago", "MS"],
+        "priority": 8,
+    })
+    items.append({
+        "kind": "tournament",
+        "title": "VCT China Stage 1",
+        "code": "CN",
+        "url": url_for("tournament_cn"),
+        "description": "Turnamen regional VCT China Stage 1 2026.",
+        "terms": ["VCT China Stage 1", "CN Stage 1", "China"],
+        "priority": 8,
+    })
+
+    # 6. Players
+    items.append({
+        "kind": "player",
+        "title": "f0rsakeN (Jason Susanto)",
+        "code": "PRX",
+        "url": url_for("player_f0rsaken"),
+        "description": "Pro player fleksibel Paper Rex asal Indonesia.",
+        "terms": ["f0rsakeN", "forsaken", "Jason Susanto", "Paper Rex", "PRX"],
+        "priority": 8,
+    })
+    for p in STATS_PLAYERS_DATA:
+        p_url = url_for("team_prx") if p["team"] == "PRX" else url_for("stats")
+        items.append({
+            "kind": "player",
+            "title": f"{p['player']} ({p['team']})",
+            "code": p["team"],
+            "url": p_url,
+            "description": f"Player Stats • Rating {p['rating']} • ACS {p['acs']} • Agents: {', '.join(p['agents'])}",
+            "terms": [p["player"], p["team"], *p["agents"]],
+            "priority": 5,
+        })
+
+    # 7. News Articles
+    for slug, art in NEWS_ARTICLES.items():
+        items.append({
+            "kind": "news",
+            "title": art["title"],
+            "code": "NEWS",
+            "url": url_for("news_detail", slug=slug),
+            "description": art.get("summary", ""),
+            "terms": [art["title"], art.get("badge", ""), slug.replace("-", " ")],
+            "priority": 6,
+        })
+
+    return items
+
+
+def _score_direct_match(q_norm: str, q_compact: str, q_tokens: list[str], item: dict) -> int:
+    best = 0
+    for term in item["terms"]:
+        t_norm = _norm_text(term)
+        t_compact = t_norm.replace(" ", "")
+        if not t_norm:
+            continue
+        if q_norm == t_norm or q_compact == t_compact:
+            best = max(best, 100)
+        elif t_norm.startswith(q_norm) or t_compact.startswith(q_compact):
+            best = max(best, 88)
+        elif len(q_compact) >= 3 and (q_norm in t_norm or q_compact in t_compact):
+            best = max(best, 76)
+        elif q_norm in t_norm.split():
+            best = max(best, 80)
+
+    if len(q_tokens) > 1:
+        combined = " ".join(_norm_text(t) for t in item["terms"])
+        if all(tok in combined for tok in q_tokens):
+            best = max(best, 72)
+
+    return best
+
+
+def _find_fuzzy_term(q_norm: str, q_compact: str, q_tokens: list[str], index: list[dict]) -> tuple[str | None, float]:
+    if len(q_compact) < 2:
+        return None, 0.0
+
+    best_term = None
+    best_score = 0.0
+
+    # Prioritaskan kandidat dari nama tim, kode tim, alias, turnamen, dan pemain
+    for item in index:
+        if item["kind"] not in ("team", "tournament", "player"):
+            continue
+        display_term = item["terms"][0]
+        for term in item["terms"]:
+            t_norm = _norm_text(term)
+            t_compact = t_norm.replace(" ", "")
+            if not t_compact:
+                continue
+            r_norm = SequenceMatcher(None, q_norm, t_norm).ratio()
+            r_compact = SequenceMatcher(None, q_compact, t_compact).ratio()
+            r_word = max(
+                (SequenceMatcher(None, qt, tw).ratio() for qt in q_tokens for tw in t_norm.split()),
+                default=0.0,
+            )
+            score = max(r_norm, r_compact, r_word * 0.94)
+            if q_compact[0] == t_compact[0] and abs(len(q_compact) - len(t_compact)) <= 2:
+                score += 0.06
+            if score > best_score:
+                best_score = score
+                best_term = display_term
+
+    return best_term, best_score
+
+
+def _search_portal(query: str) -> tuple[list[dict], str | None, str | None]:
+    """Cari seluruh tim, upcoming matches, turnamen, pemain, berita dengan auto-fix typo."""
+    q_norm = _norm_text(query)
+    q_compact = q_norm.replace(" ", "")
+    if not q_compact:
+        return [], None, None
+
+    q_tokens = q_norm.split()
+    index = _build_search_index()
+
+    def run_direct(qn: str, qc: str, qtok: list[str]) -> list[dict]:
+        scored = []
+        for item in index:
+            s = _score_direct_match(qn, qc, qtok, item)
+            if s > 0:
+                scored.append((s, item["priority"], item))
+        scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
+        seen_urls: set[tuple[str, str]] = set()
+        out: list[dict] = []
+        for _, _, it in scored:
+            dedup_key = (it["title"], it["url"])
+            if dedup_key in seen_urls:
+                continue
+            seen_urls.add(dedup_key)
+            out.append({
+                "title": it["title"],
+                "code": it["code"],
+                "url": it["url"],
+                "description": it["description"],
+            })
+            if len(out) >= 20:
+                break
+        return out
+
+    results = run_direct(q_norm, q_compact, q_tokens)
+    if results:
+        return results, None, None
+
+    # Tahap 2: Fuzzy / Typo Auto-Fix
+    fuzzy_term, fuzzy_score = _find_fuzzy_term(q_norm, q_compact, q_tokens, index)
+    if fuzzy_term and fuzzy_score >= 0.68:
+        fn = _norm_text(fuzzy_term)
+        fixed_results = run_direct(fn, fn.replace(" ", ""), fn.split())
+        if fixed_results:
+            return fixed_results, None, fuzzy_term
+
+    if fuzzy_term and fuzzy_score >= 0.48:
+        return [], fuzzy_term, None
+
+    return [], None, None
+
+
 @app.route("/search")
 @login_required
 def search():
     q = request.args.get("q", "").strip()
-    results = []
-    suggestion = None
-
-    if q:
-        q_clean = q.lower()
-        if "prx" in q_clean or "paper" in q_clean or "rex" in q_clean:
-            results.append({
-                "title": "Paper Rex",
-                "code": "PRX",
-                "url": url_for("team_prx"),
-                "description": "Tim esports profesional VCT Pacific, berbasis di Singapura."
-            })
-            results.append({
-                "title": "f0rsakeN (Jason Susanto)",
-                "code": "ID",
-                "url": url_for("player_f0rsaken"),
-                "description": "Pro player fleksibel Paper Rex asal Indonesia."
-            })
-        elif "santiago" in q_clean or "master" in q_clean:
-            results.append({
-                "title": "Master Santiago 2026",
-                "code": "MS",
-                "url": url_for("tournament_santiago"),
-                "description": "Turnamen internasional VCT Masters Santiago 2026."
-            })
-        elif "china" in q_clean or "cn" in q_clean:
-            results.append({
-                "title": "VCT China Stage 1",
-                "code": "CN",
-                "url": url_for("tournament_cn"),
-                "description": "Turnamen regional VCT China Stage 1 2026."
-            })
-        elif "tenz" in q_clean:
-            results.append({
-                "title": "TenZ Retirement",
-                "code": "NEWS",
-                "url": url_for("news_detail", slug="tenz-retirement"),
-                "description": "Berita pengumuman masa pensiun Tyson 'TenZ' Ngo."
-            })
-        elif "carlotta" in q_clean or "fnatic" in q_clean:
-            results.append({
-                "title": "Carlotta Sign With FNATIC",
-                "code": "NEWS",
-                "url": url_for("news_detail", slug="carlotta-sign-with-fnatic"),
-                "description": "Pengumuman rekrutan pemain baru FNATIC Carlotta."
-            })
-        else:
-            if any(term in q_clean for term in ["pe er", "peerek", "perx", "pprx", "pe er eks", "perek"]):
-                suggestion = "Paper Rex"
-
-    return render_template("search.html", query=q, results=results, suggestion=suggestion)
+    results, suggestion, corrected_query = _search_portal(q)
+    return render_template(
+        "search.html",
+        query=q,
+        results=results,
+        suggestion=suggestion,
+        corrected_query=corrected_query,
+    )
 
 
 # ------------------------------------------------------------------ API (wajib login + CSRF)

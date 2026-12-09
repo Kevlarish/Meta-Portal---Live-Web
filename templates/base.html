@@ -33,7 +33,9 @@
   <div class="navbar__logo" onclick="handleLogoClick()">META</div>
 
   <div class="navbar__search">
-    <input type="text" placeholder="Search...." id="navSearchInput" onkeydown="handleSearchKey(event)">
+    <input type="text" placeholder="Search...." id="navSearchInput"
+           value="{{ request.args.get('q', '') if request.endpoint == 'search' else '' }}"
+           onkeydown="handleSearchKey(event)">
   </div>
 
   <div class="navbar__items">

@@ -11,11 +11,27 @@
   <!-- Search Results Area -->
   <div class="search-results-container">
     {% if results %}
-    <div class="search-count-title">Found {{ results|length }} Result</div>
+    <div class="search-count-title">
+      Found {{ results|length }} Result{{ 's' if results|length > 1 else '' }}
+      {% if corrected_query %}
+      <span style="font-weight: 500; color: #9fd4ff; margin-left: 8px; font-size: 12px;">
+        (Auto-fix untuk: <b>{{ corrected_query }}</b>)
+      </span>
+      {% endif %}
+    </div>
     <div class="search-result-card">
       {% for r in results %}
       <a href="{{ r.url }}" class="search-result-item">
-        <div class="result-brand-badge">{{ r.code or r.title[:2].upper() }}</div>
+        {% set r_logo = team_logo_url(r.code) %}
+        <div class="result-brand-badge" {% if r_logo %}style="background: rgba(255,255,255,0.06); padding: 4px; overflow: hidden;"{% endif %}>
+          {% if r_logo %}
+          <img src="{{ r_logo }}" alt="{{ r.code }}" class="team-logo-img team-logo-img--badge"
+               onerror="this.style.display='none';this.nextElementSibling.style.display='inline';">
+          <span style="display:none">{{ r.code or r.title[:2].upper() }}</span>
+          {% else %}
+          {{ r.code or r.title[:2].upper() }}
+          {% endif %}
+        </div>
         <div class="result-text-block">
           <div class="result-main-title">{{ r.title }}</div>
           <div class="result-sub-desc">{{ r.description }}</div>
