@@ -28,7 +28,7 @@ NEWS_ARTICLES = {
         "slug": "tenz-retirement",
         "title": "TenZ Retirement",
         "author": "META Esports Desk",
-        "date": "22 Oct 2026",
+        "date": "22 Nov 2026",
         "badge": "Community",
         "summary": "Tyson 'TenZ' Ngo announces his retirement from competitive Valorant to focus fully on content creation and streaming.",
         "content": [
@@ -41,7 +41,7 @@ NEWS_ARTICLES = {
         "slug": "drx-calls-up-yong",
         "title": 'DRX Calls up academy teams player "yong" to main rosters',
         "author": "META Korea",
-        "date": "20 Oct 2026",
+        "date": "20 Nov 2026",
         "badge": "Roster Move",
         "summary": "DRX continues their talent development philosophy by promoting academy prospect yong.",
         "content": [
@@ -53,7 +53,7 @@ NEWS_ARTICLES = {
         "slug": "m80-statement",
         "title": "M80 Statement",
         "author": "META Americas",
-        "date": "19 Oct 2026",
+        "date": "19 Nov 2026",
         "badge": "Official",
         "summary": "M80 management addresses competitive integrity and outlines their roadmap for Ascension.",
         "content": [
@@ -65,7 +65,7 @@ NEWS_ARTICLES = {
         "slug": "nongshim-red-force-history",
         "title": "Nongshim Red Force make a legendary history",
         "author": "META Korea",
-        "date": "18 Oct 2026",
+        "date": "18 Nov 2026",
         "badge": "Tournament",
         "summary": "NS Red Force secures an unprecedented reverse sweep in the Korean playoffs.",
         "content": [
@@ -76,7 +76,7 @@ NEWS_ARTICLES = {
         "slug": "paper-rex-dominates-nrg",
         "title": "Paper Rex dominates NRG",
         "author": "META Global",
-        "date": "17 Oct 2026",
+        "date": "17 Nov 2026",
         "badge": "Match Recap",
         "summary": "PRX's signature aggressive tempo leaves NRG stunned in a decisive 2-0 sweep.",
         "content": [
@@ -88,7 +88,7 @@ NEWS_ARTICLES = {
         "slug": "funplusphoenix-sign-sacy",
         "title": 'FunPlusPhoenix sign "Sacy" to the squad',
         "author": "META China",
-        "date": "16 Oct 2026",
+        "date": "16 Nov 2026",
         "badge": "Roster Move",
         "summary": "World champion initiator Sacy brings his veteran leadership to FPX.",
         "content": [
