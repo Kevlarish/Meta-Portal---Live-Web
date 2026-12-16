@@ -12,16 +12,16 @@ from __future__ import annotations
 NEWS_ARTICLES = {
     "carlotta-sign-with-fnatic": {
         "slug": "carlotta-sign-with-fnatic",
-        "title": "Carlotta Sign With FNATIC",
+        "title": "C9 Exits Valorant",
         "author": "META Esports Desk",
-        "date": "24 Oct 2026",
+        "date": "5 Dec 2026",
         "badge": "Breaking News",
-        "summary": "In a surprise roster move, FNATIC has officially announced the signing of Carlotta to reinforce their Valorant lineup ahead of the upcoming international circuit.",
+        "summary": "After six years of fielding a team in Valorant, Cloud9 has announced it will step away from the competitive ecosystem.",
         "content": [
-            "In a major announcement that has sent shockwaves through the competitive Valorant scene, FNATIC has confirmed the signing of Carlotta to their active roster for the upcoming season.",
-            "Carlotta, known for exceptional flexibility and clutch decision-making in high-pressure situations, joins an already formidable squad looking to reclaim international dominance.",
-            "'We are thrilled to welcome Carlotta to the black and orange family,' said the FNATIC coaching staff in an official briefing. 'Their mechanical skill and tactical understanding of the evolving meta make them an invaluable addition to our roster.'",
-            "Fans can expect Carlotta to make their official debut with FNATIC in the opening matches of the VCT EMEA Stage 1."
+            "After six years of fielding a team in Valorant, Cloud9 has announced it will step away from the competitive ecosystem.",
+            "'Thank you to every fan who supported this team. We know our results the last few years haven't been what you expect from Cloud9, and that's on us. You're a big part of why this was such a hard call,' CEO Jack Etienne said in his message.",
+            "The announcement comes after Cloud9's elimination from the North America Qualifier Playoffs. After the org lost its VCT Partner status, Cloud9 announced it would stay in Valorant. The org later signed nightz, Derrek, alym, GLYPH, and retained FireBallOps to compete in the Qualifier Playoffs.",
+            "Throughout its time in VCT, Cloud9 has struggled to earn results consistently. In the franchising era, Cloud9's best placements regionally were fourth in Americas League 2023 and fourth in 2025 Americas Stage 2. Outside of Champions Tour 2023: LOCK//IN São Paulo, C9's last international appearance was an early playoff exit at Champions Berlin."
         ]
     },
     "tenz-retirement": {
