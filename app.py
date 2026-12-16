@@ -96,13 +96,13 @@ NEWS_SLUG_MAP = {
     'FunPlusPhoenix sign "Sacy" to the squad': "funplusphoenix-sign-sacy",
     "Tenz retirement": "tenz-retirement"
 }
-MATCHES = [("BLG", "TL", "Sat, 25 Oct"), ("RRQ", "T1", "Sat, 25 Oct"), ("C9", "PRX", "Sun, 26 Oct"),
-           ("VIT", "NRG", "Sun, 26 Oct"), ("WOL", "EDG", "Mon, 27 Oct"), ("FPX", "AG", "Mon, 27 Oct"),
-           ("VKS", "GEN", "Tue, 28 Oct")]
-LIVE = [("Masters Santiago", "19 Mar - 27 Mar", "#8a2be2"), ("VCL Korea", "19 Mar - 27 Mar", "#17b890")]
-UPCOMING = [("VCL China", "20 Mar - 05 Apr", "#17b890"), ("CN Stage 1", "1 Apr", "#e0263b"),
-            ("EMEA Stage 1", "1 Apr", "#b6e01b"), ("APAC Stage 1", "8 Apr", "#19b8e6"),
-            ("AMER Stage 1", "11 Apr", "#f07a1d")]
+MATCHES = [("BLG", "TL", "Sat, 25 Nov"), ("RRQ", "T1", "Sat, 25 Nov"), ("C9", "PRX", "Sun, 26 Nov"),
+           ("VIT", "NRG", "Sun, 26 Nov"), ("WOL", "EDG", "Mon, 27 Nov"), ("FPX", "AG", "Mon, 27 Nov"),
+           ("VKS", "GEN", "Tue, 28 Nov")]
+LIVE = [("Masters Santiago", "19 Nov - 5 Dec", "#8a2be2"), ("VCL Korea", "19 Dec - 27 Dec", "#17b890")]
+UPCOMING = [("VCL China", "20 Jan - 05 Feb", "#17b890"), ("CN Stage 1", "1 Feb", "#e0263b"),
+            ("EMEA Stage 1", "1 Feb", "#b6e01b"), ("APAC Stage 1", "8 Feb", "#19b8e6"),
+            ("AMER Stage 1", "11 Feb", "#f07a1d")]
 TEAM_COLORS = {"BLG": "#2f6fe0", "TL": "#17358a", "RRQ": "#e8801f", "T1": "#d4202f", "C9": "#2aa6e0",
                "PRX": "#c01b2e", "VIT": "#f2c200", "NRG": "#e4402a", "WOL": "#f0a000", "EDG": "#6b7078",
                "FPX": "#c0222b", "AG": "#d8203c", "VKS": "#3a3f46", "GEN": "#c79a2b"}
