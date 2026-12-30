@@ -27,8 +27,8 @@ from pathlib import Path
 from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
 
 from web_models import (
-    EMAIL_RE, MAX_PASSWORD_LEN, MIN_PASSWORD_LEN, USERNAME_RE,
-    ForumStore, MessageStore, PickemStore, LiveChatStore, StoreError, UserStore
+    DEFAULT_ADMIN_USERNAME, EMAIL_RE, MAX_PASSWORD_LEN, MIN_PASSWORD_LEN, TOURNAMENT_STATUSES, USERNAME_RE,
+    ForumStore, LiveChatStore, MessageStore, NewsStore, PickemStore, StoreError, TournamentStore, UserStore
 )
 from portal_data import (
     DETAILED_MATCH_T1_PRX, LIVE_WATCH_MATCH, MASTER_SANTIAGO_DATA,
@@ -67,7 +67,7 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=PROD,
-    MAX_CONTENT_LENGTH=16 * 1024,
+    MAX_CONTENT_LENGTH=64 * 1024,
 )
 if os.environ.get("TRUSTED_PROXY") == "1":
     from werkzeug.middleware.proxy_fix import ProxyFix
@@ -84,6 +84,8 @@ MESSAGES_FILE = DATA_DIR / "messages.json"
 FORUM_FILE = DATA_DIR / "forum.json"
 PICKEM_FILE = DATA_DIR / "pickems.json"
 CHAT_FILE = DATA_DIR / "live_chat.json"
+TOURNAMENTS_FILE = DATA_DIR / "tournaments.json"
+NEWS_FILE = DATA_DIR / "news.json"
 
 NEWS = ['DRX Calls up academy teams player "yong" to main rosters', "M80 Statement",
         "Nongshim Red Force make a legendary history", "Paper Rex dominates NRG",
@@ -290,12 +292,87 @@ def get_chat() -> LiveChatStore:
     return LiveChatStore(CHAT_FILE)
 
 
+def _default_tournaments_seed() -> list[dict]:
+    seed: list[dict] = []
+    seen: set[str] = set()
+    for name, dates, color in LIVE:
+        seed.append({"name": name, "organizer": "Riot Games", "status": "LIVE", "dates": dates, "color": color})
+        seen.add(name.lower())
+    for name, dates, color in UPCOMING:
+        if name.lower() in seen:
+            continue
+        seed.append({"name": name, "organizer": "Riot Games", "status": "Upcoming", "dates": dates, "color": color})
+        seen.add(name.lower())
+    if MASTER_SANTIAGO_DATA["name"].lower() not in seen:
+        seed.append({
+            "name": MASTER_SANTIAGO_DATA["name"],
+            "organizer": "Riot Games",
+            "status": "Active",
+            "dates": MASTER_SANTIAGO_DATA["dates"],
+            "color": "#8a2be2",
+        })
+    return seed
+
+
+def get_tournaments() -> TournamentStore:
+    return TournamentStore(TOURNAMENTS_FILE)
+
+
+def get_news() -> NewsStore:
+    return NewsStore(NEWS_FILE)
+
+
+def _require_admin_api():
+    if not session.get("user"):
+        return jsonify({"ok": False, "message": "Silakan login sebagai admin terlebih dahulu."}), 401
+    if not _is_admin_session():
+        return jsonify({"ok": False, "message": "Akses ditolak. Khusus akun admin."}), 403
+    return None
+
+
+# Seed akun admin default (PBKDF2-HMAC-SHA256) saat startup untuk demo/dev IMPAL
+try:
+    get_store().ensure_default_admin()
+except StoreError as _admin_seed_err:
+    app.logger.warning("Tidak dapat memastikan akun admin default: %s", _admin_seed_err)
+
+
+def _is_admin_session() -> bool:
+    current_user = session.get("user")
+    if not current_user or session.get("role") != "admin":
+        return False
+    rec = get_store().users.get(current_user.lower())
+    return bool(rec and rec.get("role") == "admin")
+
+
+def _safe_admin_next(raw_next: str | None) -> str:
+    candidate = (raw_next or "").strip()
+    if candidate.startswith("/admin") or candidate.startswith("/developer"):
+        if not candidate.startswith("//") and "\\" not in candidate:
+            return candidate
+    return url_for("admin_panel")
+
+
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not session.get("user"):
             flash("Silakan login terlebih dahulu untuk mengakses halaman ini.", "warn")
             return redirect(url_for("login", next=request.full_path.rstrip("?")))
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+def admin_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        target = request.full_path.rstrip("?")
+        if not session.get("user"):
+            flash("Silakan login menggunakan akun admin untuk mengakses Meta Portal Panel.", "warn")
+            return redirect(url_for("admin_login", next=target))
+        if not _is_admin_session():
+            flash("Akses ditolak. Halaman Developer Mode / Meta Portal Panel khusus akun admin.", "error")
+            return redirect(url_for("admin_login", next=target))
         return f(*args, **kwargs)
     return decorated_function
 
@@ -321,11 +398,12 @@ app.jinja_env.globals["csrf_token"] = csrf_token
 
 
 def force_terminate_session(reason: str, message: str, category: str = "error"):
+    was_admin = session.get("role") == "admin"
     session.clear()
     if request.path.startswith("/api/"):
         return jsonify({"ok": False, "valid": False, "reason": reason, "message": message}), 401
     flash(message, category)
-    return redirect(url_for("login"))
+    return redirect(url_for("admin_login" if was_admin else "login"))
 
 
 # ------------------------------------------------------------------ hook request
@@ -370,7 +448,12 @@ def csrf_protect():
     if request.endpoint == "logout":
         session.clear()
         return redirect(url_for("login"))
+    if request.endpoint == "admin_logout":
+        session.clear()
+        return redirect(url_for("admin_login"))
     flash("Formulir kedaluwarsa. Silakan coba lagi.", "warn")
+    if request.endpoint == "admin_login":
+        return redirect(url_for("admin_login"))
     return redirect(url_for("register" if request.endpoint == "register" else "login"))
 
 
@@ -383,8 +466,8 @@ def security_headers(resp):
     resp.headers.setdefault(
         "Content-Security-Policy",
         "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-        "font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; "
-        "base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+        "font-src https://fonts.gstatic.com; img-src 'self' data: https: http:; frame-src 'self' https://www.youtube.com; "
+        "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
     if PROD:
         resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     if request.endpoint != "static":
@@ -398,6 +481,7 @@ def security_headers(resp):
 def inject():
     return {
         "user": session.get("user"),
+        "is_admin": _is_admin_session(),
         "colors": TEAM_COLORS,
         "team_logo_url": team_logo_url,
     }
@@ -455,6 +539,7 @@ def login():
                 session.clear()
                 session.permanent = True
                 session["user"] = record["username"]
+                session["role"] = record.get("role", "user")
                 session["boot_id"] = SERVER_BOOT_ID
                 session["user_sig"] = get_user_fingerprint(record)
                 session["login_at"] = now
@@ -502,13 +587,34 @@ def register():
 @app.route("/home")
 @login_required
 def home():
+    all_tournaments = get_tournaments().get_all(_default_tournaments_seed())
+    live_events = [
+        (t["name"], t.get("dates") or t.get("organizer", ""), t.get("color") or "#8a2be2")
+        for t in all_tournaments
+        if t.get("status") == "LIVE"
+    ]
+    upcoming_events = [
+        (t["name"], t.get("dates") or t.get("organizer", ""), t.get("color") or "#17b890")
+        for t in all_tournaments
+        if t.get("status") == "Upcoming"
+    ]
+
+    all_news = get_news().get_all(NEWS_ARTICLES)
+    hero_article = next((n for n in all_news if n.get("slug") == "carlotta-sign-with-fnatic"), None)
+    if hero_article is None and all_news:
+        hero_article = next((n for n in all_news if n.get("featured")), all_news[0])
+    hero_slug = hero_article.get("slug") if hero_article else "carlotta-sign-with-fnatic"
+    news_list = [n["title"] for n in all_news if n.get("slug") != hero_slug]
+    news_slug_map = {n["title"]: n["slug"] for n in all_news}
+
     return render_template(
         "home.html",
-        news=NEWS,
-        news_slugs=NEWS_SLUG_MAP,
+        news=news_list,
+        news_slugs=news_slug_map,
+        hero_article=hero_article,
         matches=MATCHES,
-        live=LIVE,
-        upcoming=UPCOMING
+        live=live_events,
+        upcoming=upcoming_events
     )
 
 
@@ -519,12 +625,168 @@ def logout():
 
 
 # ============================================================
+# DEVELOPER MODE / META PORTAL PANEL (ADMIN AUTH REQUIRED)
+# ============================================================
+@app.route("/admin/login", methods=["GET", "POST"])
+def admin_login():
+    next_url = _safe_admin_next(request.values.get("next"))
+    if _is_admin_session():
+        return redirect(next_url)
+
+    error_msg = None
+    entered_username = ""
+    if request.method == "POST":
+        u = request.form.get("username", "").strip()[:64]
+        p = request.form.get("password", "")
+        entered_username = u
+        ip = client_ip()
+        key = f"admin|{ip}|{u.lower()}"
+        wait = max(LOGIN_IP.wait(ip), LOGIN_USER.wait(key))
+        if wait:
+            error_msg = f"Terlalu banyak percobaan gagal. Coba lagi dalam {minutes(wait)} menit."
+            flash(error_msg, "error")
+            return render_template("admin_login.html", error=error_msg, entered_username=entered_username, next_url=next_url), 429
+        if not u or not p:
+            error_msg = "Username dan password admin wajib diisi."
+            flash(error_msg, "warn")
+        else:
+            store = get_store()
+            store.ensure_default_admin()
+            if store.authenticate(u, p):
+                record = get_store().users.get(u.lower())
+                if record is None or record.get("role") != "admin":
+                    LOGIN_USER.hit(key)
+                    error_msg = "Akun ini tidak memiliki akses admin untuk Developer Mode / Meta Portal Panel."
+                    flash(error_msg, "error")
+                    return render_template("admin_login.html", error=error_msg, entered_username=entered_username, next_url=next_url), 403
+                now = time.time()
+                LOGIN_USER.reset(key)
+                session.clear()
+                session.permanent = True
+                session["user"] = record["username"]
+                session["role"] = "admin"
+                session["boot_id"] = SERVER_BOOT_ID
+                session["user_sig"] = get_user_fingerprint(record)
+                session["login_at"] = now
+                session["last_active"] = now
+                return redirect(next_url)
+            LOGIN_IP.hit(ip)
+            LOGIN_USER.hit(key)
+            error_msg = "Username atau password admin salah."
+            flash(error_msg, "error")
+            return render_template("admin_login.html", error=error_msg, entered_username=entered_username, next_url=next_url), 401
+
+    return render_template("admin_login.html", error=error_msg, entered_username=entered_username, next_url=next_url)
+
+
+@app.route("/admin/logout", methods=["POST"])
+def admin_logout():
+    session.clear()
+    flash("Anda telah keluar dari Meta Portal Panel.", "ok")
+    return redirect(url_for("admin_login"))
+
+
+@app.route("/admin")
+@app.route("/developer")
+@admin_required
+def admin_panel():
+    active_section = request.args.get("section", "overview").lower()
+    if active_section not in ("overview", "news"):
+        active_section = "overview"
+
+    tournaments = get_tournaments().get_all(_default_tournaments_seed())
+    news_list = get_news().get_all(NEWS_ARTICLES)
+    news_categories = [
+        "Breaking News",
+        "Community",
+        "Roster Move",
+        "Official",
+        "Tournament",
+        "Match Recap",
+        "Update",
+        "News",
+    ]
+
+    return render_template(
+        "admin_panel.html",
+        active_section=active_section,
+        admin_username=session.get("user") or DEFAULT_ADMIN_USERNAME,
+        tournaments=tournaments,
+        tournament_statuses=TOURNAMENT_STATUSES,
+        news_list=news_list,
+        news_categories=news_categories,
+    )
+
+
+@app.route("/api/admin/tournaments", methods=["GET"])
+def api_admin_tournaments_list():
+    err = _require_admin_api()
+    if err:
+        return err
+    return jsonify({"ok": True, "items": get_tournaments().get_all(_default_tournaments_seed())})
+
+
+@app.route("/api/admin/tournaments", methods=["POST"])
+def api_admin_tournaments_create():
+    err = _require_admin_api()
+    if err:
+        return err
+    store = get_tournaments()
+    store.ensure_seeded(_default_tournaments_seed())
+    ok, msg, record = store.create(body())
+    return jsonify({"ok": ok, "message": msg, "item": record}), (201 if ok else 400)
+
+
+@app.route("/api/admin/tournaments/<int:tid>", methods=["PUT", "PATCH"])
+def api_admin_tournaments_update(tid: int):
+    err = _require_admin_api()
+    if err:
+        return err
+    store = get_tournaments()
+    store.ensure_seeded(_default_tournaments_seed())
+    ok, msg, record = store.update(tid, body())
+    status = 200 if ok else (404 if msg == "Turnamen tidak ditemukan." else 400)
+    return jsonify({"ok": ok, "message": msg, "item": record}), status
+
+
+@app.route("/api/admin/news", methods=["GET"])
+def api_admin_news_list():
+    err = _require_admin_api()
+    if err:
+        return err
+    return jsonify({"ok": True, "items": get_news().get_all(NEWS_ARTICLES)})
+
+
+@app.route("/api/admin/news", methods=["POST"])
+def api_admin_news_create():
+    err = _require_admin_api()
+    if err:
+        return err
+    store = get_news()
+    store.ensure_seeded(NEWS_ARTICLES)
+    ok, msg, record = store.create(body())
+    return jsonify({"ok": ok, "message": msg, "item": record}), (201 if ok else 400)
+
+
+@app.route("/api/admin/news/<int:nid>", methods=["PUT", "PATCH"])
+def api_admin_news_update(nid: int):
+    err = _require_admin_api()
+    if err:
+        return err
+    store = get_news()
+    store.ensure_seeded(NEWS_ARTICLES)
+    ok, msg, record = store.update(nid, body())
+    status = 200 if ok else (404 if msg == "Berita tidak ditemukan." else 400)
+    return jsonify({"ok": ok, "message": msg, "item": record}), status
+
+
+# ============================================================
 # FEATURE ROUTES (IMK PROTOTYPES - ALL REQUIRE LOGIN)
 # ============================================================
 @app.route("/news/<slug>")
 @login_required
 def news_detail(slug):
-    article = NEWS_ARTICLES.get(slug)
+    article = get_news().get_by_slug(slug, NEWS_ARTICLES) or NEWS_ARTICLES.get(slug)
     if not article:
         flash("Artikel berita tidak ditemukan.", "warn")
         return redirect(url_for("home"))

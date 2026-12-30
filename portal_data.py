@@ -101,6 +101,14 @@ NEWS_ARTICLES = {
 # ============================================================
 # 2. MATCHES DATA (Upcoming, Live, & Results)
 # ============================================================
+LIVE_STREAM_CONFIG = {
+    "video_id": "l9VxSMFMlKI",
+    "title": "LOUD vs. VIT — VALORANT Champions Shanghai — Grand Final",
+    "live_url": "https://www.youtube.com/live/l9VxSMFMlKI?si=LWDCkoDiwBUXbJLX",
+    "watch_url": "http://www.youtube.com/watch?v=l9VxSMFMlKI",
+    "embed_url": "https://www.youtube.com/embed/l9VxSMFMlKI",
+}
+
 UPCOMING_MATCHES_LIST = [
     {
         "id": "m-up-1",
@@ -123,7 +131,8 @@ UPCOMING_MATCHES_LIST = [
         "tournament_name": "Challengers 2026: Japan Split 1",
         "accent": "#17b890",
         "lineup_team_name": "REIGNITE FOXX LINEUP",
-        "lineup_players": ["DHY", "RIPP", "Kuro", "Sora", "Nagi"]
+        "lineup_players": ["DHY", "RIPP", "Kuro", "Sora", "Nagi"],
+        "stream": LIVE_STREAM_CONFIG,
     },
     {
         "id": "m-up-2",
@@ -146,7 +155,8 @@ UPCOMING_MATCHES_LIST = [
         "tournament_name": "VCT 2026: China Stage 1",
         "accent": "#e0263b",
         "lineup_team_name": "FUNPLUS PHOENIX LINEUP",
-        "lineup_players": ["AAAAY", "SACY", "BERLIN", "LIFE", "AUTUMN"]
+        "lineup_players": ["AAAAY", "SACY", "BERLIN", "LIFE", "AUTUMN"],
+        "stream": LIVE_STREAM_CONFIG,
     },
     {
         "id": "m-up-3",
@@ -169,7 +179,8 @@ UPCOMING_MATCHES_LIST = [
         "tournament_name": "Challengers 2026: Japan Split 1",
         "accent": "#17b890",
         "lineup_team_name": "RIDDLE ORDER LINEUP",
-        "lineup_players": ["CAEDYE", "SEOLDAM", "JOXJO", "AACE", "YATSUKA"]
+        "lineup_players": ["CAEDYE", "SEOLDAM", "JOXJO", "AACE", "YATSUKA"],
+        "stream": LIVE_STREAM_CONFIG,
     },
     {
         "id": "m-up-4",
@@ -721,6 +732,7 @@ def get_watch_match(match_id: str | None) -> dict:
                 "lineup_team_2": f"{item['team_b']} ({item.get('team_b_code', '')})",
                 "lineup_team_name": item.get("lineup_team_name", f"{item['team_a'].upper()} LINEUP"),
                 "lineup_players": item.get("lineup_players", ["PLAYER 1", "PLAYER 2", "PLAYER 3", "PLAYER 4", "PLAYER 5"]),
+                "stream": dict(item["stream"]) if (is_live and item.get("stream")) else None,
                 "initial_chat": [],
             }
 

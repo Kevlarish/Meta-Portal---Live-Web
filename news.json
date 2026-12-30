@@ -1,0 +1,117 @@
+{
+  "items": [
+    {
+      "id": 1,
+      "slug": "carlotta-sign-with-fnatic",
+      "title": "C9 Exits Valorant",
+      "badge": "Breaking News",
+      "author": "META Esports Desk",
+      "date": "5 Dec 2026",
+      "date_iso": "2026-12-05",
+      "image_url": "",
+      "summary": "After six years of fielding a team in Valorant, Cloud9 has announced it will step away from the competitive ecosystem.",
+      "content": [
+        "After six years of fielding a team in Valorant, Cloud9 has announced it will step away from the competitive ecosystem.",
+        "'Thank you to every fan who supported this team. We know our results the last few years haven't been what you expect from Cloud9, and that's on us. You're a big part of why this was such a hard call,' CEO Jack Etienne said in his message.",
+        "The announcement comes after Cloud9's elimination from the North America Qualifier Playoffs. After the org lost its VCT Partner status, Cloud9 announced it would stay in Valorant. The org later signed nightz, Derrek, alym, GLYPH, and retained FireBallOps to compete in the Qualifier Playoffs.",
+        "Throughout its time in VCT, Cloud9 has struggled to earn results consistently. In the franchising era, Cloud9's best placements regionally were fourth in Americas League 2023 and fourth in 2025 Americas Stage 2. Outside of Champions Tour 2023: LOCK//IN São Paulo, C9's last international appearance was an early playoff exit at Champions Berlin."
+      ],
+      "featured": true
+    },
+    {
+      "id": 2,
+      "slug": "tenz-retirement",
+      "title": "TenZ Retirement",
+      "badge": "Community",
+      "author": "META Esports Desk",
+      "date": "22 Nov 2026",
+      "date_iso": "2026-11-22",
+      "image_url": "",
+      "summary": "Tyson 'TenZ' Ngo announces his retirement from competitive Valorant to focus fully on content creation and streaming.",
+      "content": [
+        "After years of dominating the server and redefining what it means to be a superstar in Valorant, Tyson \"TenZ\" Ngo has officially announced his retirement from competitive play. The Sentinels legend, who became the global face of the game during its early days, is hanging up his mouse to focus fully on streaming and content creation.",
+        "TenZ's journey in Valorant is nothing short of iconic. From leading Sentinels to a flawless, map-undefeated victory at Masters Reykjavik in 2021, to his incredible redemption arc winning Masters Madrid in 2024, his mechanical brilliance and flashy plays have inspired millions of players worldwide.",
+        "While fans will deeply miss seeing him compete on the main stage, TenZ expressed that he is at peace with his decision and ready for the next chapter of his life. He steps away not just as a two-time international champion, but as one of the most influential players in esports history. The competitive scene won't be the same without him, but his legacy in Valorant is permanently secured."
+      ],
+      "featured": false
+    },
+    {
+      "id": 3,
+      "slug": "drx-calls-up-yong",
+      "title": "DRX Calls up academy teams player \"yong\" to main rosters",
+      "badge": "Roster Move",
+      "author": "META Korea",
+      "date": "20 Nov 2026",
+      "date_iso": "2026-11-20",
+      "image_url": "",
+      "summary": "DRX continues their talent development philosophy by promoting academy prospect yong.",
+      "content": [
+        "Korean powerhouse DRX has once again looked within their renowned developmental pipeline, promoting academy sensation 'yong' to their active VCT Pacific roster.",
+        "Yong impressed throughout the Challengers Korea split with stellar initiator play and unmatched utility usage. He is expected to start immediately in the upcoming Pacific Kickoff."
+      ],
+      "featured": false
+    },
+    {
+      "id": 4,
+      "slug": "m80-statement",
+      "title": "M80 Statement",
+      "badge": "Official",
+      "author": "META Americas",
+      "date": "19 Nov 2026",
+      "date_iso": "2026-11-19",
+      "image_url": "",
+      "summary": "M80 management addresses competitive integrity and outlines their roadmap for Ascension.",
+      "content": [
+        "North American organization M80 has released an official statement regarding their long-term commitment to Valorant Ascension and the path to VCT Americas.",
+        "'We remain resolute in our pursuit of tier 1 excellence,' the organization noted. 'Our support for our players and staff has never wavered.'"
+      ],
+      "featured": false
+    },
+    {
+      "id": 5,
+      "slug": "nongshim-red-force-history",
+      "title": "Nongshim Red Force make a legendary history",
+      "badge": "Tournament",
+      "author": "META Korea",
+      "date": "18 Nov 2026",
+      "date_iso": "2026-11-18",
+      "image_url": "",
+      "summary": "NS Red Force secures an unprecedented reverse sweep in the Korean playoffs.",
+      "content": [
+        "In one of the most electric grand finals in Challengers Korea history, Nongshim Red Force rallied back from a 0-2 deficit to complete a legendary reverse sweep, lifting the trophy before a roaring crowd."
+      ],
+      "featured": false
+    },
+    {
+      "id": 6,
+      "slug": "paper-rex-dominates-nrg",
+      "title": "Paper Rex dominates NRG",
+      "badge": "Match Recap",
+      "author": "META Global",
+      "date": "17 Nov 2026",
+      "date_iso": "2026-11-17",
+      "image_url": "",
+      "summary": "PRX's signature aggressive tempo leaves NRG stunned in a decisive 2-0 sweep.",
+      "content": [
+        "Pacific crowd favorites Paper Rex delivered a masterclass in relentless aggression, dismantling Americas giant NRG in straight maps (13-5 Lotus, 13-8 Sunset).",
+        "Jinggg and f0rsakeN combined for 45 kills, controlling pace and denying NRG any opportunity to settle into their defensive setups."
+      ],
+      "featured": false
+    },
+    {
+      "id": 7,
+      "slug": "funplusphoenix-sign-sacy",
+      "title": "FunPlusPhoenix sign \"Sacy\" to the squad",
+      "badge": "Roster Move",
+      "author": "META China",
+      "date": "16 Nov 2026",
+      "date_iso": "2026-11-16",
+      "image_url": "",
+      "summary": "World champion initiator Sacy brings his veteran leadership to FPX.",
+      "content": [
+        "FunPlusPhoenix has stunned international observers by announcing the acquisition of Brazilian world champion Gustavo 'Sacy' Rossi as an in-game leader and veteran anchor."
+      ],
+      "featured": false
+    }
+  ]
+}

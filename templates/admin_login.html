@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+    {# ---- Glass panel (left) ---- #}
+    <form class="auth-panel admin-auth-panel" id="adminLoginForm" method="post" action="{{ url_for('admin_login') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ next_url or url_for('admin_panel') }}">
+
+      <div class="auth-logo admin-auth-logo">META.PORTAL</div>
+      <div class="admin-auth-badge">ADMIN PANEL • DEVELOPER MODE</div>
+
+      <div class="auth-fields admin-auth-fields">
+        <input
+          class="auth-field"
+          id="adminUsername"
+          name="username"
+          type="text"
+          value="{{ entered_username or '' }}"
+          placeholder="Username"
+          autocomplete="username"
+          maxlength="64"
+          autofocus
+          aria-label="Username admin">
+
+        <div class="auth-field-wrap">
+          <input
+            class="auth-field auth-field--password"
+            id="adminPassword"
+            name="password"
+            type="password"
+            placeholder="Password"
+            autocomplete="current-password"
+            maxlength="128"
+            aria-label="Password admin">
+          <button
+            type="button"
+            class="auth-pwd-toggle"
+            id="toggleAdminPassword"
+            aria-label="Tampilkan password"
+            aria-pressed="false"
+            title="Tampilkan/sembunyikan password">
+            <svg id="eyeIconShow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <svg id="eyeIconHide" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;">
+              <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"/>
+              <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/>
+              <line x1="1" y1="1" x2="23" y2="23"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="auth-inline-error{% if error %} visible{% endif %}" id="adminLoginError" role="alert" aria-live="polite">
+        {{ error or '' }}
+      </div>
+
+      <button class="auth-btn admin-auth-btn" type="submit">LOGIN</button>
+
+      <div class="auth-links auth-links--center admin-auth-links">
+        <a href="{{ url_for('home') if user else url_for('login') }}">← Kembali ke Portal</a>
+      </div>
+    </form>
+
+    {# ---- Photo (right) ---- #}
+    <div class="auth-photo auth-photo--login">
+      <img src="{{ url_for('static', filename='assets/login_banner.jpg') }}"
+           alt="META.PORTAL Esports"
+           onerror="this.style.display='none'">
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const IS_ADMIN = {{ 'true' if is_admin else 'false' }};
+  if (IS_ADMIN) {
+    window.location.replace({{ (next_url or url_for('admin_panel'))|tojson }});
+  }
+
+  const form = document.getElementById('adminLoginForm');
+  const usernameInput = document.getElementById('adminUsername');
+  const passwordInput = document.getElementById('adminPassword');
+  const toggleBtn = document.getElementById('toggleAdminPassword');
+  const eyeShow = document.getElementById('eyeIconShow');
+  const eyeHide = document.getElementById('eyeIconHide');
+  const errorBox = document.getElementById('adminLoginError');
+
+  function showInlineError(msg) {
+    errorBox.textContent = msg;
+    errorBox.classList.add('visible');
+  }
+
+  function clearInlineError() {
+    errorBox.textContent = '';
+    errorBox.classList.remove('visible');
+  }
+
+  if (toggleBtn && passwordInput) {
+    toggleBtn.addEventListener('click', function() {
+      const showing = passwordInput.type === 'text';
+      passwordInput.type = showing ? 'password' : 'text';
+      toggleBtn.setAttribute('aria-pressed', showing ? 'false' : 'true');
+      toggleBtn.setAttribute('aria-label', showing ? 'Tampilkan password' : 'Sembunyikan password');
+      eyeShow.style.display = showing ? '' : 'none';
+      eyeHide.style.display = showing ? 'none' : '';
+      passwordInput.focus();
+    });
+  }
+
+  if (form) {
+    form.addEventListener('submit', function(e) {
+      const u = (usernameInput.value || '').trim();
+      const p = passwordInput.value || '';
+      if (!u && !p) {
+        e.preventDefault();
+        showInlineError('Username dan password admin wajib diisi.');
+        usernameInput.focus();
+        return;
+      }
+      if (!u) {
+        e.preventDefault();
+        showInlineError('Username admin wajib diisi.');
+        usernameInput.focus();
+        return;
+      }
+      if (!p) {
+        e.preventDefault();
+        showInlineError('Password admin wajib diisi.');
+        passwordInput.focus();
+        return;
+      }
+      clearInlineError();
+    });
+  }
+
+  [usernameInput, passwordInput].forEach(function(inp) {
+    if (inp) inp.addEventListener('input', clearInlineError);
+  });
+})();
+</script>
+{% endblock %}

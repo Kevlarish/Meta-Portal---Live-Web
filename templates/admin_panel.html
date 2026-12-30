@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>META.PORTAL PANEL — Developer Mode</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Oswald:wght@300;400;500;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="admin-body">
+
+{% with msgs = get_flashed_messages(with_categories=true) %}
+{% if msgs %}
+<div class="flash-container">
+  {% for cat, m in msgs %}
+  <div class="flash {{ cat }}">{{ m }}</div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<div class="admin-shell">
+  <!-- Sidebar -->
+  <aside class="admin-sidebar">
+    <div class="admin-brand">
+      <div class="admin-brand__main">META.<span class="admin-brand__red">PORTAL</span></div>
+      <div class="admin-brand__sub">PANEL</div>
+    </div>
+
+    <nav class="admin-nav">
+      <a class="admin-nav__btn{% if active_section == 'overview' %} active{% endif %}"
+         href="{{ url_for('admin_panel', section='overview') }}">
+        <span class="admin-nav__icon">📊</span>
+        <span>Dashboard Overview</span>
+      </a>
+      <a class="admin-nav__btn{% if active_section == 'news' %} active{% endif %}"
+         href="{{ url_for('admin_panel', section='news') }}">
+        <span class="admin-nav__icon">📰</span>
+        <span>Manage News</span>
+      </a>
+    </nav>
+
+    <div class="admin-sidebar__footer">
+      <a class="admin-back-link" href="{{ url_for('home') }}">← Kembali ke Portal</a>
+      <div class="admin-divider"></div>
+      <div class="admin-profile">
+        <div class="admin-profile__avatar">{{ (admin_username or 'A')[0]|upper }}</div>
+        <div class="admin-profile__meta">
+          <div class="admin-profile__name">{{ admin_username }}</div>
+          <div class="admin-profile__role">Super Admin</div>
+        </div>
+      </div>
+      <form method="post" action="{{ url_for('admin_logout') }}" class="admin-logout-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="admin-logout-btn">Log Out</button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="admin-main">
+    {% if active_section == 'news' %}
+    <div class="admin-header">
+      <h1 class="admin-header__title">Manage News</h1>
+      <span class="admin-role-pill">DEVELOPER MODE</span>
+    </div>
+    <div class="admin-header-line"></div>
+
+    <section class="admin-card">
+      <div class="admin-card__head admin-card__head--row">
+        <div>
+          <h2 class="admin-card__title">Daftar Berita</h2>
+          <p class="admin-card__sub">Menampilkan seluruh artikel berita aktif di META.PORTAL.</p>
+        </div>
+        <button type="button" class="admin-add-btn" id="btnAddNews">+ Tambah Berita</button>
+      </div>
+
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID_NEWS</th>
+              <th>JUDUL</th>
+              <th>PUBLISHER</th>
+              <th>TANGGAL</th>
+              <th>FEATURED</th>
+              <th class="admin-th-action">AKSI</th>
+            </tr>
+          </thead>
+          <tbody id="newsTableBody">
+            {% for n in news_list %}
+            <tr data-news-id="{{ n.id }}">
+              <td class="admin-id">#{{ n.id }}</td>
+              <td class="admin-cell-strong">{{ n.title }}</td>
+              <td>{{ n.author }}</td>
+              <td>{{ n.date }}</td>
+              <td>
+                <span class="admin-status-tag{% if n.featured %} admin-status-tag--live{% endif %}">
+                  {{ 'True' if n.featured else 'False' }}
+                </span>
+              </td>
+              <td class="admin-td-action">
+                <button type="button" class="admin-edit-btn" onclick="openEditNewsModal({{ n.id }})">Edit</button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% else %}
+    <div class="admin-header">
+      <h1 class="admin-header__title">Dashboard Overview</h1>
+      <span class="admin-role-pill">DEVELOPER MODE</span>
+    </div>
+    <div class="admin-header-line"></div>
+
+    <section class="admin-card">
+      <div class="admin-card__head admin-card__head--row">
+        <div>
+          <h2 class="admin-card__title">Daftar Turnamen Aktif</h2>
+          <p class="admin-card__sub">Menampilkan seluruh data turnamen pada META.PORTAL.</p>
+        </div>
+        <button type="button" class="admin-add-btn" id="btnAddTournament">+ Tambah Turnamen</button>
+      </div>
+
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID TOURNAMENT</th>
+              <th>NAMA TURNAMEN</th>
+              <th>PENYELENGGARA</th>
+              <th>STATUS</th>
+              <th class="admin-th-action">AKSI</th>
+            </tr>
+          </thead>
+          <tbody id="tournamentsTableBody">
+            {% for t in tournaments %}
+            <tr data-tournament-id="{{ t.id }}">
+              <td class="admin-id">#{{ t.id }}</td>
+              <td class="admin-cell-strong">{{ t.name }}</td>
+              <td>{{ t.organizer }}</td>
+              <td>
+                <span class="admin-status-tag{% if t.status == 'LIVE' %} admin-status-tag--live{% endif %}">
+                  {{ t.status }}
+                </span>
+              </td>
+              <td class="admin-td-action">
+                <button type="button" class="admin-edit-btn" onclick="openEditTournamentModal({{ t.id }})">Edit</button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+  </main>
+</div>
+
+<!-- ==================== MODAL: TAMBAH / EDIT TURNAMEN ==================== -->
+<div class="admin-modal-overlay" id="tournamentModal" role="dialog" aria-modal="true" aria-labelledby="tournamentModalTitle">
+  <div class="admin-modal">
+    <div class="admin-modal__header">
+      <h3 class="admin-modal__title" id="tournamentModalTitle">Tambah Turnamen</h3>
+      <button type="button" class="admin-modal__close" onclick="closeAdminModal('tournamentModal')" aria-label="Tutup modal">×</button>
+    </div>
+
+    <form id="tournamentForm" novalidate>
+      <div class="admin-modal__body">
+        <div class="admin-form-error" id="tournamentFormError" role="alert"></div>
+
+        <div class="admin-form-grid">
+          <div class="admin-form-group">
+            <label class="admin-form-label" for="tIdInput">ID Tournament</label>
+            <input class="admin-form-input admin-form-input--readonly" id="tIdInput" type="text" readonly>
+          </div>
+          <div class="admin-form-group">
+            <label class="admin-form-label" for="tStatusInput">Status <span class="admin-req">*</span></label>
+            <select class="admin-form-select" id="tStatusInput" name="status">
+              {% for s in tournament_statuses %}
+              <option value="{{ s }}">{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="tNameInput">Nama Turnamen <span class="admin-req">*</span></label>
+          <input class="admin-form-input" id="tNameInput" name="name" type="text" maxlength="100" placeholder="Contoh: VCT Masters Shanghai 2026">
+        </div>
+
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="tOrganizerInput">Penyelenggara <span class="admin-req">*</span></label>
+          <input class="admin-form-input" id="tOrganizerInput" name="organizer" type="text" maxlength="80" placeholder="Riot Games">
+        </div>
+
+        <div class="admin-form-grid">
+          <div class="admin-form-group">
+            <label class="admin-form-label" for="tDatesInput">Jadwal / Tanggal</label>
+            <input class="admin-form-input" id="tDatesInput" name="dates" type="text" maxlength="60" placeholder="Contoh: 19 Nov - 5 Dec">
+          </div>
+          <div class="admin-form-group">
+            <label class="admin-form-label" for="tColorText">Warna Aksen (Hex)</label>
+            <div class="admin-color-row">
+              <input class="admin-color-picker" id="tColorPicker" type="color" value="#17b890" aria-label="Pilih warna aksen">
+              <input class="admin-form-input" id="tColorText" name="color" type="text" maxlength="7" placeholder="#17b890">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-modal__footer">
+        <button type="button" class="admin-btn-cancel" onclick="closeAdminModal('tournamentModal')">Batal</button>
+        <button type="submit" class="admin-btn-save" id="tournamentSaveBtn">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== MODAL: TAMBAH / EDIT BERITA ==================== -->
+<div class="admin-modal-overlay" id="newsModal" role="dialog" aria-modal="true" aria-labelledby="newsModalTitle">
+  <div class="admin-modal admin-modal--wide">
+    <div class="admin-modal__header">
+      <h3 class="admin-modal__title" id="newsModalTitle">Tambah Berita</h3>
+      <button type="button" class="admin-modal__close" onclick="closeAdminModal('newsModal')" aria-label="Tutup modal">×</button>
+    </div>
+
+    <form id="newsForm" novalidate>
+      <div class="admin-modal__body">
+        <div class="admin-form-error" id="newsFormError" role="alert"></div>
+
+        <div class="admin-form-grid admin-form-grid--news-top">
+          <div class="admin-form-group">
+            <label class="admin-form-label" for="nIdInput">ID News</label>
+            <input class="admin-form-input admin-form-input--readonly" id="nIdInput" type="text" readonly>
+          </div>
+          <div class="admin-form-group">
+            <label class="admin-form-label" for="nBadgeInput">Kategori / Tag <span class="admin-req">*</span></label>
+            <select class="admin-form-select" id="nBadgeInput" name="badge">
+              {% for cat in news_categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="admin-form-group">
+            <label class="admin-form-label" for="nDateInput">Tanggal Publikasi <span class="admin-req">*</span></label>
+            <input class="admin-form-input" id="nDateInput" name="date_iso" type="date">
+          </div>
+        </div>
+
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="nTitleInput">Judul Berita <span class="admin-req">*</span></label>
+          <input class="admin-form-input" id="nTitleInput" name="title" type="text" maxlength="160" placeholder="Masukkan judul berita">
+        </div>
+
+        <div class="admin-form-grid">
+          <div class="admin-form-group">
+            <label class="admin-form-label" for="nAuthorInput">Penulis / Sumber <span class="admin-req">*</span></label>
+            <input class="admin-form-input" id="nAuthorInput" name="author" type="text" maxlength="80" placeholder="META Esports Desk">
+          </div>
+          <div class="admin-form-group">
+            <label class="admin-form-label" for="nImageInput">URL Gambar / Thumbnail</label>
+            <input class="admin-form-input" id="nImageInput" name="image_url" type="url" maxlength="300" placeholder="https://contoh.com/gambar.jpg">
+          </div>
+        </div>
+
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="nSummaryInput">Ringkasan <span class="admin-req">*</span></label>
+          <textarea class="admin-form-textarea admin-form-textarea--sm" id="nSummaryInput" name="summary" maxlength="400" placeholder="Ringkasan singkat artikel berita..."></textarea>
+        </div>
+
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="nContentInput">Isi Konten <span class="admin-req">*</span></label>
+          <textarea class="admin-form-textarea" id="nContentInput" name="content" placeholder="Tulis isi berita. Pisahkan paragraf dengan baris baru."></textarea>
+        </div>
+
+        <label class="admin-checkbox-row">
+          <input type="checkbox" id="nFeaturedInput" name="featured">
+          <span>Tampilkan sebagai berita Featured</span>
+        </label>
+      </div>
+
+      <div class="admin-modal__footer">
+        <button type="button" class="admin-btn-cancel" onclick="closeAdminModal('newsModal')">Batal</button>
+        <button type="submit" class="admin-btn-save" id="newsSaveBtn">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div class="admin-toast" id="adminToast" role="status" aria-live="polite"></div>
+
+<script>
+(function() {
+  const CSRF_TOKEN = {{ csrf_token()|tojson }};
+  const ACTIVE_SECTION = {{ active_section|tojson }};
+  let tournamentsState = {{ tournaments|tojson }};
+  let newsState = {{ news_list|tojson }};
+  let editingTournamentId = null;
+  let editingNewsId = null;
+  let toastTimer = null;
+
+  const DEFAULT_STATUS_COLORS = {
+    LIVE: '#8a2be2',
+    Upcoming: '#17b890',
+    Active: '#e0263b'
+  };
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+
+  function showToast(message, isError) {
+    const toast = document.getElementById('adminToast');
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.toggle('admin-toast--error', !!isError);
+    toast.classList.add('visible');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() {
+      toast.classList.remove('visible');
+    }, 3200);
+  }
+
+  function setFormError(boxId, message) {
+    const box = document.getElementById(boxId);
+    if (!box) return;
+    if (!message) {
+      box.textContent = '';
+      box.classList.remove('visible');
+    } else {
+      box.textContent = message;
+      box.classList.add('visible');
+    }
+  }
+
+  function openAdminModal(id) {
+    const overlay = document.getElementById(id);
+    if (overlay) {
+      overlay.classList.add('open');
+      document.body.classList.add('admin-modal-open');
+    }
+  }
+
+  window.closeAdminModal = function(id) {
+    const overlay = document.getElementById(id);
+    if (overlay) overlay.classList.remove('open');
+    if (!document.querySelector('.admin-modal-overlay.open')) {
+      document.body.classList.remove('admin-modal-open');
+    }
+  };
+
+  // Close modal on backdrop click or Escape key
+  document.querySelectorAll('.admin-modal-overlay').forEach(function(overlay) {
+    overlay.addEventListener('click', function(e) {
+      if (e.target === overlay) closeAdminModal(overlay.id);
+    });
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.admin-modal-overlay.open').forEach(function(overlay) {
+        closeAdminModal(overlay.id);
+      });
+    }
+  });
+
+  function isValidUrlOrRelative(val) {
+    if (!val) return true;
+    const trimmed = val.trim();
+    if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function adminApi(method, url, payload) {
+    const res = await fetch(url, {
+      method: method,
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-Token': CSRF_TOKEN
+      },
+      body: payload !== undefined ? JSON.stringify(payload) : undefined
+    });
+    if (res.status === 401) {
+      window.location.href = '/admin/login';
+      return { ok: false, message: 'Sesi admin berakhir. Silakan login kembali.' };
+    }
+    const data = await res.json().catch(function() { return {}; });
+    data.ok = res.ok && data.ok !== false;
+    if (!data.ok && !data.message) data.message = 'Terjadi kesalahan (' + res.status + ').';
+    return data;
+  }
+
+  // -------------------- TURNAMEN --------------------
+  function renderTournamentsTable() {
+    const tbody = document.getElementById('tournamentsTableBody');
+    if (!tbody) return;
+    tbody.replaceChildren();
+
+    tournamentsState.forEach(function(t) {
+      const tr = document.createElement('tr');
+      tr.setAttribute('data-tournament-id', String(t.id));
+
+      tr.appendChild(el('td', 'admin-id', '#' + t.id));
+      tr.appendChild(el('td', 'admin-cell-strong', t.name));
+      tr.appendChild(el('td', '', t.organizer));
+
+      const tdStatus = document.createElement('td');
+      const badgeCls = 'admin-status-tag' + (t.status === 'LIVE' ? ' admin-status-tag--live' : '');
+      tdStatus.appendChild(el('span', badgeCls, t.status));
+      tr.appendChild(tdStatus);
+
+      const tdAction = el('td', 'admin-td-action');
+      const btn = el('button', 'admin-edit-btn', 'Edit');
+      btn.type = 'button';
+      btn.addEventListener('click', function() { openEditTournamentModal(t.id); });
+      tdAction.appendChild(btn);
+      tr.appendChild(tdAction);
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  const tColorPicker = document.getElementById('tColorPicker');
+  const tColorText = document.getElementById('tColorText');
+  const tStatusInput = document.getElementById('tStatusInput');
+  if (tColorPicker && tColorText) {
+    tColorPicker.addEventListener('input', function() {
+      tColorText.value = tColorPicker.value;
+    });
+    tColorText.addEventListener('input', function() {
+      if (/^#[0-9A-Fa-f]{6}$/.test(tColorText.value.trim())) {
+        tColorPicker.value = tColorText.value.trim();
+      }
+    });
+  }
+  if (tStatusInput) {
+    tStatusInput.addEventListener('change', function() {
+      if (editingTournamentId === null && tColorPicker && tColorText) {
+        const def = DEFAULT_STATUS_COLORS[tStatusInput.value] || '#17b890';
+        tColorPicker.value = def;
+        tColorText.value = def;
+      }
+    });
+  }
+
+  function nextTournamentId() {
+    return tournamentsState.reduce(function(mx, it) {
+      return Math.max(mx, Number(it.id) || 0);
+    }, 0) + 1;
+  }
+
+  const btnAddTournament = document.getElementById('btnAddTournament');
+  if (btnAddTournament) {
+    btnAddTournament.addEventListener('click', function() {
+      editingTournamentId = null;
+      document.getElementById('tournamentModalTitle').textContent = 'Tambah Turnamen';
+      document.getElementById('tIdInput').value = '#' + nextTournamentId();
+      document.getElementById('tNameInput').value = '';
+      document.getElementById('tOrganizerInput').value = 'Riot Games';
+      document.getElementById('tStatusInput').value = 'Upcoming';
+      document.getElementById('tDatesInput').value = '';
+      tColorPicker.value = '#17b890';
+      tColorText.value = '#17b890';
+      setFormError('tournamentFormError', '');
+      openAdminModal('tournamentModal');
+      document.getElementById('tNameInput').focus();
+    });
+  }
+
+  window.openEditTournamentModal = function(tid) {
+    const t = tournamentsState.find(function(x) { return Number(x.id) === Number(tid); });
+    if (!t) return;
+    editingTournamentId = Number(t.id);
+    document.getElementById('tournamentModalTitle').textContent = 'Edit Turnamen';
+    document.getElementById('tIdInput').value = '#' + t.id;
+    document.getElementById('tNameInput').value = t.name || '';
+    document.getElementById('tOrganizerInput').value = t.organizer || '';
+    document.getElementById('tStatusInput').value = t.status || 'Upcoming';
+    document.getElementById('tDatesInput').value = t.dates || '';
+    const color = /^#[0-9A-Fa-f]{6}$/.test(t.color || '') ? t.color : (DEFAULT_STATUS_COLORS[t.status] || '#17b890');
+    tColorPicker.value = color;
+    tColorText.value = color;
+    setFormError('tournamentFormError', '');
+    openAdminModal('tournamentModal');
+    document.getElementById('tNameInput').focus();
+  };
+
+  const tournamentForm = document.getElementById('tournamentForm');
+  if (tournamentForm) {
+    tournamentForm.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const name = document.getElementById('tNameInput').value.trim();
+      const organizer = document.getElementById('tOrganizerInput').value.trim();
+      const status = document.getElementById('tStatusInput').value;
+      const dates = document.getElementById('tDatesInput').value.trim();
+      const color = document.getElementById('tColorText').value.trim();
+
+      if (!name) {
+        setFormError('tournamentFormError', 'Nama turnamen wajib diisi.');
+        document.getElementById('tNameInput').focus();
+        return;
+      }
+      if (!organizer) {
+        setFormError('tournamentFormError', 'Penyelenggara turnamen wajib diisi.');
+        document.getElementById('tOrganizerInput').focus();
+        return;
+      }
+      if (!status) {
+        setFormError('tournamentFormError', 'Status turnamen wajib dipilih.');
+        return;
+      }
+      if (color && !/^#[0-9A-Fa-f]{6}$/.test(color)) {
+        setFormError('tournamentFormError', 'Format warna aksen tidak valid (contoh: #17b890).');
+        document.getElementById('tColorText').focus();
+        return;
+      }
+
+      setFormError('tournamentFormError', '');
+      const saveBtn = document.getElementById('tournamentSaveBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Menyimpan...';
+
+      try {
+        const isEdit = editingTournamentId !== null;
+        const url = isEdit
+          ? '/api/admin/tournaments/' + encodeURIComponent(editingTournamentId)
+          : '/api/admin/tournaments';
+        const method = isEdit ? 'PUT' : 'POST';
+        const result = await adminApi(method, url, { name, organizer, status, dates, color });
+
+        if (!result.ok) {
+          setFormError('tournamentFormError', result.message || 'Gagal menyimpan data turnamen.');
+          return;
+        }
+        if (isEdit) {
+          const idx = tournamentsState.findIndex(function(x) { return Number(x.id) === Number(editingTournamentId); });
+          if (idx !== -1) tournamentsState[idx] = result.item;
+        } else if (result.item) {
+          tournamentsState.push(result.item);
+        }
+        renderTournamentsTable();
+        closeAdminModal('tournamentModal');
+        showToast(result.message || (isEdit ? 'Turnamen berhasil diperbarui.' : 'Turnamen berhasil ditambahkan.'));
+      } catch (err) {
+        setFormError('tournamentFormError', 'Gagal terhubung ke server.');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Simpan';
+      }
+    });
+  }
+
+  // -------------------- BERITA --------------------
+  function renderNewsTable() {
+    const tbody = document.getElementById('newsTableBody');
+    if (!tbody) return;
+    tbody.replaceChildren();
+
+    newsState.forEach(function(n) {
+      const tr = document.createElement('tr');
+      tr.setAttribute('data-news-id', String(n.id));
+
+      tr.appendChild(el('td', 'admin-id', '#' + n.id));
+      tr.appendChild(el('td', 'admin-cell-strong', n.title));
+      tr.appendChild(el('td', '', n.author));
+      tr.appendChild(el('td', '', n.date));
+
+      const tdFeat = document.createElement('td');
+      const featCls = 'admin-status-tag' + (n.featured ? ' admin-status-tag--live' : '');
+      tdFeat.appendChild(el('span', featCls, n.featured ? 'True' : 'False'));
+      tr.appendChild(tdFeat);
+
+      const tdAction = el('td', 'admin-td-action');
+      const btn = el('button', 'admin-edit-btn', 'Edit');
+      btn.type = 'button';
+      btn.addEventListener('click', function() { openEditNewsModal(n.id); });
+      tdAction.appendChild(btn);
+      tr.appendChild(tdAction);
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  function nextNewsId() {
+    return newsState.reduce(function(mx, it) {
+      return Math.max(mx, Number(it.id) || 0);
+    }, 0) + 1;
+  }
+
+  function todayIso() {
+    const d = new Date();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + mm + '-' + dd;
+  }
+
+  const btnAddNews = document.getElementById('btnAddNews');
+  if (btnAddNews) {
+    btnAddNews.addEventListener('click', function() {
+      editingNewsId = null;
+      document.getElementById('newsModalTitle').textContent = 'Tambah Berita';
+      document.getElementById('nIdInput').value = '#' + nextNewsId();
+      document.getElementById('nTitleInput').value = '';
+      document.getElementById('nBadgeInput').value = 'Breaking News';
+      document.getElementById('nDateInput').value = todayIso();
+      document.getElementById('nAuthorInput').value = 'META Esports Desk';
+      document.getElementById('nImageInput').value = '';
+      document.getElementById('nSummaryInput').value = '';
+      document.getElementById('nContentInput').value = '';
+      document.getElementById('nFeaturedInput').checked = false;
+      setFormError('newsFormError', '');
+      openAdminModal('newsModal');
+      document.getElementById('nTitleInput').focus();
+    });
+  }
+
+  window.openEditNewsModal = function(nid) {
+    const n = newsState.find(function(x) { return Number(x.id) === Number(nid); });
+    if (!n) return;
+    editingNewsId = Number(n.id);
+    document.getElementById('newsModalTitle').textContent = 'Edit Berita';
+    document.getElementById('nIdInput').value = '#' + n.id;
+    document.getElementById('nTitleInput').value = n.title || '';
+
+    const badgeSelect = document.getElementById('nBadgeInput');
+    const badgeVal = n.badge || 'News';
+    const hasOption = Array.from(badgeSelect.options).some(function(o) { return o.value === badgeVal; });
+    if (!hasOption) {
+      const opt = document.createElement('option');
+      opt.value = badgeVal;
+      opt.textContent = badgeVal;
+      badgeSelect.appendChild(opt);
+    }
+    badgeSelect.value = badgeVal;
+
+    document.getElementById('nDateInput').value = n.date_iso || todayIso();
+    document.getElementById('nAuthorInput').value = n.author || '';
+    document.getElementById('nImageInput').value = n.image_url || '';
+    document.getElementById('nSummaryInput').value = n.summary || '';
+    const contentText = Array.isArray(n.content) ? n.content.join('\n\n') : (n.content || '');
+    document.getElementById('nContentInput').value = contentText;
+    document.getElementById('nFeaturedInput').checked = !!n.featured;
+    setFormError('newsFormError', '');
+    openAdminModal('newsModal');
+    document.getElementById('nTitleInput').focus();
+  };
+
+  const newsForm = document.getElementById('newsForm');
+  if (newsForm) {
+    newsForm.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const title = document.getElementById('nTitleInput').value.trim();
+      const badge = document.getElementById('nBadgeInput').value.trim();
+      const date_iso = document.getElementById('nDateInput').value.trim();
+      const author = document.getElementById('nAuthorInput').value.trim();
+      const image_url = document.getElementById('nImageInput').value.trim();
+      const summary = document.getElementById('nSummaryInput').value.trim();
+      const content = document.getElementById('nContentInput').value.trim();
+      const featured = document.getElementById('nFeaturedInput').checked;
+
+      if (!title) {
+        setFormError('newsFormError', 'Judul berita wajib diisi.');
+        document.getElementById('nTitleInput').focus();
+        return;
+      }
+      if (!badge) {
+        setFormError('newsFormError', 'Kategori/tag berita wajib dipilih.');
+        return;
+      }
+      if (!date_iso) {
+        setFormError('newsFormError', 'Tanggal publikasi wajib diisi.');
+        document.getElementById('nDateInput').focus();
+        return;
+      }
+      if (!author) {
+        setFormError('newsFormError', 'Penulis/sumber berita wajib diisi.');
+        document.getElementById('nAuthorInput').focus();
+        return;
+      }
+      if (image_url && !isValidUrlOrRelative(image_url)) {
+        setFormError('newsFormError', 'Format URL gambar tidak valid (gunakan http://, https://, atau path /...).');
+        document.getElementById('nImageInput').focus();
+        return;
+      }
+      if (!summary) {
+        setFormError('newsFormError', 'Ringkasan berita wajib diisi.');
+        document.getElementById('nSummaryInput').focus();
+        return;
+      }
+      if (!content) {
+        setFormError('newsFormError', 'Isi konten berita wajib diisi.');
+        document.getElementById('nContentInput').focus();
+        return;
+      }
+
+      setFormError('newsFormError', '');
+      const saveBtn = document.getElementById('newsSaveBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Menyimpan...';
+
+      try {
+        const isEdit = editingNewsId !== null;
+        const url = isEdit
+          ? '/api/admin/news/' + encodeURIComponent(editingNewsId)
+          : '/api/admin/news';
+        const method = isEdit ? 'PUT' : 'POST';
+        const result = await adminApi(method, url, {
+          title, badge, date_iso, author, image_url, summary, content, featured
+        });
+
+        if (!result.ok) {
+          setFormError('newsFormError', result.message || 'Gagal menyimpan data berita.');
+          return;
+        }
+        if (isEdit) {
+          const idx = newsState.findIndex(function(x) { return Number(x.id) === Number(editingNewsId); });
+          if (idx !== -1) newsState[idx] = result.item;
+        } else if (result.item) {
+          newsState.push(result.item);
+        }
+        renderNewsTable();
+        closeAdminModal('newsModal');
+        showToast(result.message || (isEdit ? 'Berita berhasil diperbarui.' : 'Berita berhasil ditambahkan.'));
+      } catch (err) {
+        setFormError('newsFormError', 'Gagal terhubung ke server.');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Simpan';
+      }
+    });
+  }
+
+  // -------------------- SESSION HEARTBEAT --------------------
+  const CHECK_INTERVAL_MS = 15000;
+  let expired = false;
+  setInterval(async function() {
+    if (expired) return;
+    try {
+      const res = await fetch('/api/session-check', { cache: 'no-store' });
+      if (!res.ok) {
+        expired = true;
+        window.location.href = '/admin/login';
+      }
+    } catch (e) {}
+  }, CHECK_INTERVAL_MS);
+})();
+</script>
+
+</body>
+</html>

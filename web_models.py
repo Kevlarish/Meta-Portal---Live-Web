@@ -26,6 +26,9 @@ USERNAME_RE = re.compile(r"[A-Za-z0-9_]{3,20}")
 EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 ROOM_ID_RE = re.compile(r"[A-Za-z0-9_-]{1,40}")
 RESERVED_USERNAMES = {"admin", "administrator", "root", "system", "moderator", "staff", "guest", "support"}
+DEFAULT_ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin").strip() or "admin"
+DEFAULT_ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
+DEFAULT_ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@meta.portal").strip() or "admin@meta.portal"
 MIN_PASSWORD_LEN, MAX_PASSWORD_LEN = 6, 128
 NEW_ITER = 600_000        # rekomendasi OWASP untuk PBKDF2-HMAC-SHA256
 LEGACY_ITER = 120_000     # akun lama yang belum punya field "iter"
@@ -158,9 +161,46 @@ class UserStore(_JsonStore):
                 return False, "Username atau email sudah terdaftar."
             self.data[key] = {
                 "username": username, "email": email, "salt": salt.hex(), "hash": digest, "iter": NEW_ITER,
-                "favorite_team": favorite_team, "created_at": datetime.now().strftime("%d %b %Y"),
+                "role": "user", "favorite_team": favorite_team, "created_at": datetime.now().strftime("%d %b %Y"),
             }
             return self._commit("Akun berhasil dibuat.")
+
+    def ensure_default_admin(
+        self,
+        username: str = DEFAULT_ADMIN_USERNAME,
+        password: str = DEFAULT_ADMIN_PASSWORD,
+        email: str = DEFAULT_ADMIN_EMAIL,
+    ) -> bool:
+        """Pastikan akun admin default tersedia dengan password ter-hash dan role 'admin'."""
+        uname = username.strip()
+        key = uname.lower()
+        with self._locked():
+            existing = self.data.get(key)
+            if existing is not None:
+                if existing.get("role") != "admin":
+                    existing["role"] = "admin"
+                    self._commit()
+                return False
+            salt = os.urandom(16)
+            digest = _hash(password, salt, NEW_ITER)
+            self.data[key] = {
+                "username": uname,
+                "email": email.strip(),
+                "salt": salt.hex(),
+                "hash": digest,
+                "iter": NEW_ITER,
+                "role": "admin",
+                "favorite_team": "None",
+                "created_at": datetime.now().strftime("%d %b %Y"),
+            }
+            ok, _ = self._commit("Akun admin default dibuat.")
+            return ok
+
+    def is_admin(self, username: str | None) -> bool:
+        if not username:
+            return False
+        user = self.data.get(username.strip().lower())
+        return bool(user and user.get("role") == "admin")
 
     def _verify(self, user: dict, password: str) -> bool:
         if not self._pw_ok_len(password):
@@ -200,6 +240,7 @@ class UserStore(_JsonStore):
         if not user:
             return None
         return {"username": user["username"], "email": user.get("email", ""),
+                "role": user.get("role", "user"),
                 "favorite_team": user.get("favorite_team", "None"),
                 "created_at": user.get("created_at", "")}
 
@@ -440,6 +481,293 @@ class PickemStore(_JsonStore):
                 "score": 300
             }
             self._commit()
+
+
+# ----------------------------------------------------------------------------- turnamen & berita (admin CMS)
+TOURNAMENT_STATUSES = ("LIVE", "Upcoming", "Active")
+HEX_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+SLUG_NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
+
+_MONTH_ABBR = {
+    1: "Jan", 2: "Feb", 3: "Mar", 4: "Apr", 5: "May", 6: "Jun",
+    7: "Jul", 8: "Aug", 9: "Sep", 10: "Oct", 11: "Nov", 12: "Dec",
+}
+_MONTH_MAP = {v.lower(): k for k, v in _MONTH_ABBR.items()}
+
+
+def _slugify(text: str) -> str:
+    slug = SLUG_NON_ALNUM_RE.sub("-", (text or "").strip().lower()).strip("-")
+    return slug[:80] or f"news-{uuid.uuid4().hex[:6]}"
+
+
+def _is_valid_media_url(url: str) -> bool:
+    if not url:
+        return True
+    u = url.strip()
+    if u.startswith("/") and not u.startswith("//"):
+        return True
+    return bool(re.match(r"^https?://[^\s/$.?#].[^\s]*$", u, flags=re.IGNORECASE))
+
+
+def _parse_news_dates(raw_date: str) -> tuple[str, str]:
+    """Kembalikan pasangan (display_date, iso_date) seperti ('5 Dec 2026', '2026-12-05')."""
+    s = (raw_date or "").strip()
+    if not s:
+        now = datetime.now()
+        return f"{now.day} {_MONTH_ABBR[now.month]} {now.year}", now.strftime("%Y-%m-%d")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
+        try:
+            dt = datetime.strptime(s, "%Y-%m-%d")
+            return f"{dt.day} {_MONTH_ABBR[dt.month]} {dt.year}", s
+        except ValueError:
+            return "", ""
+    m = re.fullmatch(r"(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})", s)
+    if m:
+        day, mon_txt, year = int(m.group(1)), m.group(2)[:3].lower(), int(m.group(3))
+        mon = _MONTH_MAP.get(mon_txt)
+        if mon:
+            try:
+                dt = datetime(year, mon, day)
+                return f"{dt.day} {_MONTH_ABBR[dt.month]} {dt.year}", dt.strftime("%Y-%m-%d")
+            except ValueError:
+                pass
+    return s, ""
+
+
+class TournamentStore(_JsonStore):
+    DEFAULT_COLORS = {
+        "LIVE": "#8a2be2",
+        "Upcoming": "#17b890",
+        "Active": "#e0263b",
+    }
+
+    def ensure_seeded(self, seed_items: list[dict]) -> list[dict]:
+        with self._locked():
+            if not isinstance(self.data.get("items"), list):
+                items: list[dict] = []
+                for idx, raw in enumerate(seed_items, start=1):
+                    status = raw.get("status", "Upcoming")
+                    if status not in TOURNAMENT_STATUSES:
+                        status = "Upcoming"
+                    color = str(raw.get("color", "")).strip()
+                    if not HEX_COLOR_RE.fullmatch(color):
+                        color = self.DEFAULT_COLORS.get(status, "#17b890")
+                    items.append({
+                        "id": idx,
+                        "name": str(raw.get("name", "")).strip()[:100],
+                        "organizer": str(raw.get("organizer", "Riot Games")).strip()[:80] or "Riot Games",
+                        "status": status,
+                        "dates": str(raw.get("dates", "")).strip()[:60],
+                        "color": color,
+                    })
+                self.data["items"] = items
+                self._commit()
+            return [dict(it) for it in self.data["items"]]
+
+    def get_all(self, seed_items: list[dict] | None = None) -> list[dict]:
+        if seed_items is not None:
+            return self.ensure_seeded(seed_items)
+        with self._locked():
+            return [dict(it) for it in self.data.get("items", [])]
+
+    def get_by_id(self, tid: int) -> dict | None:
+        with self._locked():
+            for it in self.data.get("items", []):
+                if it.get("id") == tid:
+                    return dict(it)
+            return None
+
+    def _validate(self, payload: dict) -> tuple[bool, str, dict | None]:
+        name = str(payload.get("name", "")).strip()
+        organizer = str(payload.get("organizer", "")).strip()
+        status = str(payload.get("status", "")).strip()
+        dates = str(payload.get("dates", "")).strip()
+        color = str(payload.get("color", "")).strip()
+
+        if not name:
+            return False, "Nama turnamen wajib diisi.", None
+        if len(name) > 100:
+            return False, "Nama turnamen maksimal 100 karakter.", None
+        if not organizer:
+            return False, "Penyelenggara turnamen wajib diisi.", None
+        if len(organizer) > 80:
+            return False, "Nama penyelenggara maksimal 80 karakter.", None
+        if status not in TOURNAMENT_STATUSES:
+            return False, "Status turnamen harus LIVE, Upcoming, atau Active.", None
+        if len(dates) > 60:
+            return False, "Jadwal/tanggal maksimal 60 karakter.", None
+        if color:
+            if not HEX_COLOR_RE.fullmatch(color):
+                return False, "Format warna aksen tidak valid (gunakan format hex, contoh #17b890).", None
+        else:
+            color = self.DEFAULT_COLORS.get(status, "#17b890")
+
+        return True, "", {
+            "name": name,
+            "organizer": organizer,
+            "status": status,
+            "dates": dates,
+            "color": color,
+        }
+
+    def create(self, payload: dict) -> tuple[bool, str, dict | None]:
+        ok, msg, clean = self._validate(payload)
+        if not ok or clean is None:
+            return False, msg, None
+        with self._locked():
+            items = self.data.setdefault("items", [])
+            next_id = max((int(it.get("id", 0)) for it in items), default=0) + 1
+            record = {"id": next_id, **clean}
+            items.append(record)
+            saved, save_msg = self._commit("Turnamen berhasil ditambahkan.")
+            return saved, save_msg, (dict(record) if saved else None)
+
+    def update(self, tid: int, payload: dict) -> tuple[bool, str, dict | None]:
+        ok, msg, clean = self._validate(payload)
+        if not ok or clean is None:
+            return False, msg, None
+        with self._locked():
+            items = self.data.get("items", [])
+            for it in items:
+                if int(it.get("id", 0)) == tid:
+                    it.update(clean)
+                    saved, save_msg = self._commit("Turnamen berhasil diperbarui.")
+                    return saved, save_msg, (dict(it) if saved else None)
+            return False, "Turnamen tidak ditemukan.", None
+
+
+class NewsStore(_JsonStore):
+    def ensure_seeded(self, seed_articles: dict[str, dict]) -> list[dict]:
+        with self._locked():
+            if not isinstance(self.data.get("items"), list):
+                items: list[dict] = []
+                for idx, (slug, art) in enumerate(seed_articles.items(), start=1):
+                    display_date, iso_date = _parse_news_dates(str(art.get("date", "")))
+                    content_raw = art.get("content", [])
+                    if isinstance(content_raw, list):
+                        paragraphs = [str(p).strip() for p in content_raw if str(p).strip()]
+                    else:
+                        paragraphs = [p.strip() for p in str(content_raw).splitlines() if p.strip()]
+                    items.append({
+                        "id": idx,
+                        "slug": str(art.get("slug") or slug).strip(),
+                        "title": str(art.get("title", "")).strip()[:160],
+                        "badge": str(art.get("badge", "News")).strip()[:40] or "News",
+                        "author": str(art.get("author", "META Esports Desk")).strip()[:80] or "META Esports Desk",
+                        "date": display_date or str(art.get("date", "")),
+                        "date_iso": iso_date,
+                        "image_url": str(art.get("image_url", "")).strip()[:300],
+                        "summary": str(art.get("summary", "")).strip()[:400],
+                        "content": paragraphs,
+                        "featured": idx == 1,
+                    })
+                self.data["items"] = items
+                self._commit()
+            return [dict(it) for it in self.data["items"]]
+
+    def get_all(self, seed_articles: dict[str, dict] | None = None) -> list[dict]:
+        if seed_articles is not None:
+            return self.ensure_seeded(seed_articles)
+        with self._locked():
+            return [dict(it) for it in self.data.get("items", [])]
+
+    def get_by_slug(self, slug: str, seed_articles: dict[str, dict] | None = None) -> dict | None:
+        if seed_articles is not None:
+            self.ensure_seeded(seed_articles)
+        target = (slug or "").strip().lower()
+        with self._locked():
+            for it in self.data.get("items", []):
+                if str(it.get("slug", "")).lower() == target:
+                    return dict(it)
+            return None
+
+    def _validate(self, payload: dict) -> tuple[bool, str, dict | None]:
+        title = str(payload.get("title", "")).strip()
+        badge = str(payload.get("badge", "")).strip()
+        author = str(payload.get("author", "")).strip()
+        raw_date = str(payload.get("date_iso") or payload.get("date") or "").strip()
+        image_url = str(payload.get("image_url", "")).strip()
+        summary = str(payload.get("summary", "")).strip()
+        raw_content = payload.get("content", "")
+        featured = bool(payload.get("featured", False))
+
+        if not title:
+            return False, "Judul berita wajib diisi.", None
+        if len(title) > 160:
+            return False, "Judul berita maksimal 160 karakter.", None
+        if not badge:
+            return False, "Kategori/tag berita wajib diisi.", None
+        if len(badge) > 40:
+            return False, "Kategori/tag maksimal 40 karakter.", None
+        if not author:
+            return False, "Penulis/sumber berita wajib diisi.", None
+        if len(author) > 80:
+            return False, "Penulis/sumber maksimal 80 karakter.", None
+        if not raw_date:
+            return False, "Tanggal publikasi wajib diisi.", None
+        display_date, iso_date = _parse_news_dates(raw_date)
+        if not display_date:
+            return False, "Format tanggal publikasi tidak valid.", None
+        if image_url and not _is_valid_media_url(image_url):
+            return False, "Format URL gambar tidak valid (gunakan http://, https://, atau path relatif /...).", None
+        if len(image_url) > 300:
+            return False, "URL gambar maksimal 300 karakter.", None
+        if not summary:
+            return False, "Ringkasan berita wajib diisi.", None
+        if len(summary) > 400:
+            return False, "Ringkasan berita maksimal 400 karakter.", None
+
+        if isinstance(raw_content, list):
+            paragraphs = [str(p).strip() for p in raw_content if str(p).strip()]
+        else:
+            text_content = str(raw_content).replace("\r\n", "\n").strip()
+            paragraphs = [p.strip() for p in re.split(r"\n\s*\n|\n", text_content) if p.strip()]
+        if not paragraphs:
+            return False, "Isi konten berita wajib diisi.", None
+
+        return True, "", {
+            "title": title,
+            "badge": badge,
+            "author": author,
+            "date": display_date,
+            "date_iso": iso_date,
+            "image_url": image_url,
+            "summary": summary,
+            "content": paragraphs,
+            "featured": featured,
+        }
+
+    def create(self, payload: dict) -> tuple[bool, str, dict | None]:
+        ok, msg, clean = self._validate(payload)
+        if not ok or clean is None:
+            return False, msg, None
+        with self._locked():
+            items = self.data.setdefault("items", [])
+            next_id = max((int(it.get("id", 0)) for it in items), default=0) + 1
+            base_slug = _slugify(clean["title"])
+            existing_slugs = {str(it.get("slug", "")).lower() for it in items}
+            slug = base_slug
+            suffix = 2
+            while slug.lower() in existing_slugs:
+                slug = f"{base_slug}-{suffix}"
+                suffix += 1
+            record = {"id": next_id, "slug": slug, **clean}
+            items.append(record)
+            saved, save_msg = self._commit("Berita berhasil ditambahkan.")
+            return saved, save_msg, (dict(record) if saved else None)
+
+    def update(self, nid: int, payload: dict) -> tuple[bool, str, dict | None]:
+        ok, msg, clean = self._validate(payload)
+        if not ok or clean is None:
+            return False, msg, None
+        with self._locked():
+            items = self.data.get("items", [])
+            for it in items:
+                if int(it.get("id", 0)) == nid:
+                    it.update(clean)
+                    saved, save_msg = self._commit("Berita berhasil diperbarui.")
+                    return saved, save_msg, (dict(it) if saved else None)
+            return False, "Berita tidak ditemukan.", None
 
 
 # ----------------------------------------------------------------------------- live chat (per match room)

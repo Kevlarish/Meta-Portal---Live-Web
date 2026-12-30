@@ -11,10 +11,13 @@
     </div>
 
     <!-- Hero Banner -->
-    <div class="hero-banner hero-banner--fallback" onclick="window.location.href='/news/carlotta-sign-with-fnatic'" style="cursor: pointer;">
-      <img src="{{ url_for('static', filename='assets/home_banner.jpg') }}"
+    {% set hero_slug = hero_article.slug if hero_article else 'carlotta-sign-with-fnatic' %}
+    {% set hero_title = hero_article.title if hero_article else 'C9 Exits Valorant' %}
+    {% set hero_img = hero_article.image_url if (hero_article and hero_article.image_url) else url_for('static', filename='assets/home_banner.jpg') %}
+    <div class="hero-banner hero-banner--fallback" onclick="window.location.href='/news/{{ hero_slug }}'" style="cursor: pointer;">
+      <img src="{{ hero_img }}"
            onerror="this.style.display='none'">
-      <span class="hero-banner__caption">C9 Exits Valorant</span>
+      <span class="hero-banner__caption">{{ hero_title }}</span>
     </div>
 
     <!-- News Card -->

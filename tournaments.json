@@ -1,0 +1,68 @@
+{
+  "items": [
+    {
+      "id": 1,
+      "name": "Masters Santiago",
+      "organizer": "Riot Games",
+      "status": "LIVE",
+      "dates": "19 Nov - 5 Dec",
+      "color": "#8a2be2"
+    },
+    {
+      "id": 2,
+      "name": "VCL Korea",
+      "organizer": "Riot Games",
+      "status": "LIVE",
+      "dates": "19 Dec - 27 Dec",
+      "color": "#17b890"
+    },
+    {
+      "id": 3,
+      "name": "VCL China",
+      "organizer": "Riot Games",
+      "status": "Upcoming",
+      "dates": "20 Jan - 05 Feb",
+      "color": "#17b890"
+    },
+    {
+      "id": 4,
+      "name": "CN Stage 1",
+      "organizer": "Riot Games",
+      "status": "Upcoming",
+      "dates": "1 Feb",
+      "color": "#e0263b"
+    },
+    {
+      "id": 5,
+      "name": "EMEA Stage 1",
+      "organizer": "Riot Games",
+      "status": "Upcoming",
+      "dates": "1 Feb",
+      "color": "#b6e01b"
+    },
+    {
+      "id": 6,
+      "name": "APAC Stage 1",
+      "organizer": "Riot Games",
+      "status": "Upcoming",
+      "dates": "8 Feb",
+      "color": "#19b8e6"
+    },
+    {
+      "id": 7,
+      "name": "AMER Stage 1",
+      "organizer": "Riot Games",
+      "status": "Upcoming",
+      "dates": "11 Feb",
+      "color": "#f07a1d"
+    },
+    {
+      "id": 8,
+      "name": "Master Santiago 2026",
+      "organizer": "Riot Games",
+      "status": "Active",
+      "dates": "10 March - 29 March 2026",
+      "color": "#8a2be2"
+    }
+  ]
+}

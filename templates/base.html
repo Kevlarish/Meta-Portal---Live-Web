@@ -88,10 +88,14 @@
       <div class="hamburger-dropdown__item" onclick="openProfileModal(); closeHamburger();">Profil Akun</div>
       <div class="hamburger-dropdown__item" onclick="openMessagesModal(); closeHamburger();">Kotak Pesan</div>
       <div class="hamburger-dropdown__sep"></div>
+      <a class="hamburger-dropdown__item" href="/admin">Developer Mode (Admin)</a>
+      <div class="hamburger-dropdown__sep"></div>
       <a class="hamburger-dropdown__item" href="#" onclick="return submitLogout(event)">Logout ({{ user }})</a>
       {% else %}
       <a class="hamburger-dropdown__item" href="/login">Login</a>
       <a class="hamburger-dropdown__item" href="/register">Register</a>
+      <div class="hamburger-dropdown__sep"></div>
+      <a class="hamburger-dropdown__item" href="/admin">Developer Mode (Admin)</a>
       {% endif %}
     </div>
   </div>

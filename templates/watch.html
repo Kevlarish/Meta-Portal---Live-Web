@@ -68,6 +68,17 @@
           <h1 class="watch-title">{{ watch_data.title }}</h1>
         </div>
 
+        {% if watch_data.status_type == 'live' and watch_data.stream %}
+        <div class="watch-video-embed">
+          <iframe
+            src="{{ watch_data.stream.embed_url }}"
+            title="{{ watch_data.stream.title }}"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen>
+          </iframe>
+        </div>
+        {% else %}
         <div class="watch-video-screen">
           <div class="video-overlay-header">
             <span class="video-clock-pill">{{ watch_data.video_title }}</span>
@@ -143,14 +154,22 @@
             </div>
           </div>
         </div>
+        {% endif %}
       </div>
 
       <!-- Quick Platform Stream Buttons -->
       <div class="watch-external-platforms">
+        {% if watch_data.status_type == 'live' and watch_data.stream %}
+        <a href="{{ watch_data.stream.live_url }}" target="_blank" rel="noopener noreferrer" class="platform-btn platform-btn--yt">
+          <span class="platform-icon">▶</span>
+          <span>Watch Live on YouTube</span>
+        </a>
+        {% else %}
         <a href="https://www.youtube.com/@VALORANTChampionsTour" target="_blank" rel="noopener noreferrer" class="platform-btn platform-btn--yt">
           <span class="platform-icon">▶</span>
           <span>VALORANT Champions Tour</span>
         </a>
+        {% endif %}
         <a href="https://www.tiktok.com/@valorantesports" target="_blank" rel="noopener noreferrer" class="platform-btn platform-btn--tt">
           <span class="platform-icon">♪</span>
           <span>VALORANT Champions Tour</span>
