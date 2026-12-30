@@ -13,21 +13,6 @@
 </head>
 <body>
 
-{% if user %}
-<script>
-// Restrict backward & forward action from throwing logged-in user back to login page
-(function() {
-  if (window.history && window.history.pushState) {
-    window.history.pushState(null, "", window.location.href);
-    window.addEventListener("popstate", function(event) {
-      window.history.pushState(null, "", window.location.href);
-    });
-  }
-})();
-</script>
-{% endif %}
-
-
 <!-- ==================== NAVBAR ==================== -->
 <nav class="navbar">
   <div class="navbar__logo" onclick="handleLogoClick()">META</div>
