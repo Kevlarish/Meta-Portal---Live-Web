@@ -159,9 +159,9 @@
 </div>
 
 <script>
-const CSRF_TOKEN = {{ csrf_token() | tojson }};
-const CURRENT_USER = {{ (user or '') | tojson }};
-const MATCH_ID = {{ (watch_data.id or 'blg-vs-tl') | tojson }};
+const WATCH_CSRF_TOKEN = {{ csrf_token() | tojson }};
+const WATCH_USER = {{ (user or '') | tojson }};
+const WATCH_MATCH_ID = {{ (watch_data.id or 'blg-vs-tl') | tojson }};
 let lastMsgId = null;
 let isPolling = false;
 let isSending = false;
@@ -232,7 +232,7 @@ async function fetchNewMessages() {
   if (isPolling) return;
   isPolling = true;
   try {
-    const params = new URLSearchParams({ match_id: MATCH_ID });
+    const params = new URLSearchParams({ match_id: WATCH_MATCH_ID });
     if (lastMsgId) params.set('since', lastMsgId);
     const res = await fetch(`/api/chat/messages?${params.toString()}`, {
       headers: { 'Accept': 'application/json' }
@@ -267,9 +267,9 @@ async function sendChatMessage() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-CSRF-Token': CSRF_TOKEN
+        'X-CSRF-Token': WATCH_CSRF_TOKEN
       },
-      body: JSON.stringify({ match_id: MATCH_ID, msg: val })
+      body: JSON.stringify({ match_id: WATCH_MATCH_ID, msg: val })
     });
     const data = await res.json();
     if (data.ok && data.message) {
